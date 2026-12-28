@@ -28,6 +28,10 @@ Its points are `origin + ∑ i, w i • step i` with `w ≤ bound`, and it is `t
 of its multiple with origin `t • origin` and bound `t • bound` are distinct. The dimension of
 `P : GAP (Fin d) G` is `d`.
 
+The size of a progression `P` is `(P : Set G).ncard`, which is `0` for an infinite set. The upper
+bounds on it are therefore stated together with `(P : Set G).ncard ≠ 0`, which says that `P` has
+finitely many points and at least one.
+
 The proofs are in `Solution.lean`.
 -/
 
@@ -156,7 +160,8 @@ progression of dimension at most `2 * κ - 1` with at most
 `Real.exp (2 * 10 ^ 11 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X` points. -/
 theorem exists_tProperGAP_subset_dim_le_card_le' {t : ℕ} {κ : ℝ} (X : Finset ℤ) (hX : X.Nonempty)
     (ht : 2 ≤ t) (hκ : 2 ≤ κ) (hXX : #(X + X) ≤ κ * #X) :
-    ∃ (d : ℕ) (P : GAP (Fin d) ℤ), P.IsProper t ∧ (X : Set ℤ) ⊆ P ∧ d ≤ 2 * κ - 1 ∧
+    ∃ (d : ℕ) (P : GAP (Fin d) ℤ), P.IsProper t ∧ (X : Set ℤ) ⊆ P ∧
+      d ≤ 2 * κ - 1 ∧ (P : Set ℤ).ncard ≠ 0 ∧
       (P : Set ℤ).ncard ≤
         Real.exp (2 * 10 ^ 11 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X :=
   sorry
@@ -170,7 +175,8 @@ theorem exists_tProperGAP_zmod_subset_dim_le_card_le' {q t : ℕ} {κ : ℝ} (X 
     (hq : q.Prime) (ht : 2 ≤ t) (hκ : 2 ≤ κ) (hXX : #(X + X) ≤ κ * #X)
     (hXlower : 7 * 10 ^ 7 * κ ^ 2 ≤ #X)
     (hXupper : Real.exp (10 ^ 10 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X ≤ q) :
-    ∃ (d : ℕ) (Q : GAP (Fin d) (ZMod q)), Q.IsProper t ∧ (X : Set (ZMod q)) ⊆ Q ∧ d ≤ 2 * κ - 1 ∧
+    ∃ (d : ℕ) (Q : GAP (Fin d) (ZMod q)), Q.IsProper t ∧ (X : Set (ZMod q)) ⊆ Q ∧
+      d ≤ 2 * κ - 1 ∧ (Q : Set (ZMod q)).ncard ≠ 0 ∧
       (Q : Set (ZMod q)).ncard ≤
         Real.exp (10 ^ 10 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X :=
   sorry
@@ -182,7 +188,8 @@ dimension at most `⌊κ - 1 + ε⌋₊` with at most
 `Real.exp (2 * 10 ^ 11 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X` points. -/
 theorem exists_tProperGAP_subset_dim_le_floor_card_le' {t : ℕ} {κ ε : ℝ} (X : Finset ℤ) (ht : 2 ≤ t)
     (hκ : 2 ≤ κ) (hXX : #(X + X) ≤ κ * #X) (hXε : κ * (2 * κ - 1) ≤ ε * #X) :
-    ∃ (d : ℕ) (P : GAP (Fin d) ℤ), P.IsProper t ∧ (X : Set ℤ) ⊆ P ∧ d ≤ ⌊κ - 1 + ε⌋₊ ∧
+    ∃ (d : ℕ) (P : GAP (Fin d) ℤ), P.IsProper t ∧ (X : Set ℤ) ⊆ P ∧
+      d ≤ ⌊κ - 1 + ε⌋₊ ∧ (P : Set ℤ).ncard ≠ 0 ∧
       (P : Set ℤ).ncard ≤
         Real.exp (2 * 10 ^ 11 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X :=
   sorry
@@ -198,7 +205,8 @@ theorem exists_tProperGAP_zmod_subset_dim_le_floor_card_le' {q t : ℕ} {κ ε :
     (hXlower : 7 * 10 ^ 7 * κ ^ 2 ≤ #X)
     (hXupper : Real.exp (10 ^ 10 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X ≤ q)
     (hXε : κ * (2 * κ - 1) ≤ ε * #X) :
-    ∃ (d : ℕ) (Q : GAP (Fin d) (ZMod q)), Q.IsProper t ∧ (X : Set (ZMod q)) ⊆ Q ∧ d ≤ ⌊κ - 1 + ε⌋₊ ∧
+    ∃ (d : ℕ) (Q : GAP (Fin d) (ZMod q)), Q.IsProper t ∧ (X : Set (ZMod q)) ⊆ Q ∧
+      d ≤ ⌊κ - 1 + ε⌋₊ ∧ (Q : Set (ZMod q)).ncard ≠ 0 ∧
       (Q : Set (ZMod q)).ncard ≤
         Real.exp (10 ^ 10 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X :=
   sorry

@@ -100,11 +100,13 @@ progressions and of `GAP` from [add-combi](https://github.com/leanprover-communi
 progression `P : GAP (Fin d) G` has dimension `d`, and its convex progression has the lattice of
 integer points and a box as body. It is `t`-proper, `P.IsProper t`, when its homomorphism is
 injective on the lattice points of `t` times the box. The set of its points is `(P : Set G)`, and
-the library uses the finset `P.pointFinset` of the same points. The statements are in terms of
-Mathlib, which has no Freiman dimension, so Theorems 1 and 2 are not part of `Challenge.lean`.
-[Solution.lean](ChangFreimanRuzsaPalomar/Solution.lean) deduces each statement from the library
-theorem. The library and the solution contain no `sorry`, and the theorems depend on no axioms other
-than `propext`, `Classical.choice` and `Quot.sound`.
+the library uses the finset `P.pointFinset` of the same points. The size of `P` is
+`(P : Set G).ncard`, which would be `0` for an infinite set, so Theorems 3 to 6 also state that it
+is not `0`.
+The statements are in terms of Mathlib, which has no Freiman dimension, so Theorems 1 and 2 are not
+part of `Challenge.lean`. [Solution.lean](ChangFreimanRuzsaPalomar/Solution.lean) deduces each
+statement from the library theorem. The library and the solution contain no `sorry`, and the
+theorems depend on no axioms other than `propext`, `Classical.choice` and `Quot.sound`.
 
 The library also states the theorems with named exponents, which the explicit bounds above replace:
 

@@ -191,12 +191,13 @@ automation:
         the design that the maintainer chose, with a coercion of progressions to finsets and
         constructions stated through their finsets of points. Later, one instruction asked the
         agent to make the progressions and convex progressions match those of the latest
-        development of AddCombi by the maintainer. Finally, one instruction asked the agent to bump
+        development of AddCombi by the maintainer. Later, one instruction asked the agent to bump
         APAP and to use the progressions and convex progressions of AddCombi, in separate commits.
         The maintainer chose to drop Tau Ceti, which did not build with the Mathlib version that
         AddCombi needs, asked the agent to work as if it started from scratch with the new
         definitions, and asked it to state the geometry of numbers with the definitions of AddCombi
-        where those of Tau Ceti do not fit.
+        where those of Tau Ceti do not fit. Finally, one instruction asked the agent to state in
+        Challenge.lean that ncard is not 0 where the statement would otherwise be trivial.
   spend_usd: "not tracked"
   notes: >-
     An AI agent directed by Gabriel Dahia ported the copied modules, rewrote the Bohr step
@@ -274,8 +275,9 @@ automation:
     lattice in a real vector space. It rewrote the properization for these definitions: the
     quotients by short relations, the reduction to the Freiman dimension and the t-proper
     progression are now statements on convex progressions that count lattice points and use no
-    volumes. In Challenge.lean it stated the theorems with the set of points of a progression. Every
-    proof is checked by Lean.
+    volumes. In Challenge.lean it stated the theorems with the set of points of a progression. It
+    then added to the upper bounds on the size in Challenge.lean the condition that ncard is not 0,
+    since the ncard of an infinite set is 0. Every proof is checked by Lean.
 
 fidelity:
   divergences: >-

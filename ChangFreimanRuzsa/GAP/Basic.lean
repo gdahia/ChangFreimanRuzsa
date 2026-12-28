@@ -39,6 +39,11 @@ variable {ι κ G : Type*} [Fintype ι] [Fintype κ] [AddCommGroup G]
 lemma nonempty_pointFinset (P : GAP ι G) : P.pointFinset.Nonempty :=
   ⟨P.origin, by simp⟩
 
+/-- A progression has finitely many points and at least one, so their number `ncard` is not `0`. -/
+lemma ncard_ne_zero (P : GAP ι G) : (P : Set G).ncard ≠ 0 := by
+  rw [← card_pointFinset]
+  exact P.nonempty_pointFinset.card_ne_zero
+
 /-- A progression is proper if and only if it has as many points as coefficient vectors. -/
 lemma isProper_one_iff_card_eq_size {P : GAP ι G} : P.IsProper 1 ↔ #P.pointFinset = P.size := by
   rw [card_pointFinset, ← ncard_coeffs]
