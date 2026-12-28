@@ -48,7 +48,7 @@ sources:
       Lemmas 3.2 and 3.3 use the chord width |1 - psi(x)| <= 1/4 and the threshold
       (8 kappa)^(-1/2) in place of ||m x / N|| < 1/10 and 100 alpha < rho^(-2) < 1000 alpha.
       Step 3, Theorem 8.7 of Nathanson's book in the paper, is proved here with Minkowski's
-      second theorem from Tau Ceti and loses a factor (8 d)^(3 d) in place of (d / epsilon)^d.
+      second theorem and loses a factor (8 d)^(3 d) in place of (d / epsilon)^d.
       The packing argument of Section 2 runs on the subset X_1 of the model, with sets of
       ceil(3 kappa) disjoint translates in place of 10 alpha. The elements of these sets and of
       the final set F become steps of length 2, in place of the lengths 3 and 2 of (2.21), and
@@ -60,8 +60,9 @@ sources:
       divided by short relations, as in (4.11), until the homomorphism is injective on its
       dilate by 2. A central section by the span of a Freiman model of X, in place of the
       bound (4.15), reduces the dimension to the Freiman dimension of X. A second division
-      makes the homomorphism injective on a larger dilate, as in (4.21), and the successive
-      minima and Minkowski's second theorem give the t-proper progression, as in (4.23). The
+      makes the homomorphism injective on a larger dilate, as in (4.21), and a discrete form
+      of John's theorem, by induction on the dimension through shortest vectors, gives the
+      t-proper progression in place of the successive minima of (4.23). The
       constants are explicit; see fidelity.divergences.
     license: "unknown"
     author_endorsement: "not-contacted"
@@ -119,21 +120,13 @@ related_formalizations:
     relationship: "builds-on"
     note: >-
       A Lake dependency and the source of Chang's lemma on large spectra.
-  - id: "https://github.com/TauCetiProject/TauCeti"
-    relationship: "builds-on"
-    note: >-
-      A Lake dependency and the source of Minkowski's second theorem for positive definite
-      integral lattices, used in the Bohr step, and of the successive minima of a convex body,
-      the basis of lattice vectors they give, Minkowski's second theorem for convex bodies and
-      the volume of cross-polytopes, used for the t-proper progression of a convex body.
 
 status:
   scope: >-
     Chang's theorem with a t-proper progression for every integer t >= 2, for subsets of ZMod q
     with q prime and for finite sets of integers, with the bounds in fidelity.divergences.
-    Chang's lemma on large spectra is the one of APAP and Minkowski's second theorem the one of
-    Tau Ceti. The main
-    statements give a progression of dimension at most the Freiman dimension of the set.
+    Chang's lemma on large spectra is the one of APAP. The main statements give a
+    progression of dimension at most the Freiman dimension of the set.
     Mathlib has no Freiman dimension, so Challenge.lean states instead their corollaries with
     dimension at most 2 kappa - 1, and with dimension at most floor(kappa - 1 + epsilon) when
     kappa (2 kappa - 1) <= epsilon |X|. These use the bounds freimanDim X <= 2 kappa - 1 and
@@ -149,7 +142,7 @@ status:
 automation:
   methods:
     - method: "agent"
-      models: ["Claude Opus 5.5"]
+      models: ["Claude Opus 5.5", "Claude Opus 5.6"]
       framework: "Claude Code"
       tool_setup: "Lean 4, Mathlib, shell, the sources of DenseSetsWithoutLargeSumsets, APAP and Tau Ceti."
       cost:
@@ -191,9 +184,12 @@ automation:
         Challenge.lean with the bounds of Chang. Later, a pair of instructions asked the agent
         first to compare four designs of progressions in separate worktrees, then to complete
         the design that the maintainer chose, with a coercion of progressions to finsets and
-        constructions stated through their finsets of points. Finally, one instruction asked
-        the agent to make the progressions and convex progressions match those of the latest
-        development of AddCombi by the maintainer.
+        constructions stated through their finsets of points. Later, one instruction asked the
+        agent to make the progressions and convex progressions match those of the latest
+        development of AddCombi by the maintainer. Finally, one instruction asked the agent to
+        bump APAP and to use the progressions and convex progressions of AddCombi, in separate
+        commits, and the maintainer chose to drop Tau Ceti, which did not build with the Mathlib
+        version that AddCombi needs.
   spend_usd: "not tracked"
   notes: >-
     An AI agent directed by Gabriel Dahia ported the copied modules, rewrote the Bohr step
@@ -254,7 +250,7 @@ automation:
     together with the convex progressions in the properization stage. The agent then stated the
     concatenation and the translates of progressions, the progressions of subset sums and of
     differences, the symmetric progressions and the image under a Freiman homomorphism by
-    equalities of finsets of points, and used the coercion in the main statements. In the last
+    equalities of finsets of points, and used the coercion in the main statements. In the next
     task, the agent adopted the definitions of AddCombi: the lattice points of a convex body, the
     box of a vector of bounds, the convex progression with a homomorphism from Fin d -> Z and a
     convex body, its t-properness as the injectivity of the homomorphism on the lattice points
@@ -262,7 +258,11 @@ automation:
     box. It moved GAP and ConvexProgression to the root namespace, merged the relations among
     the steps into the basic file of progressions, replaced the coercion by P.toFinset, and
     restated the main statements with P.Proper 1 and P.Proper t, copying the definitions into
-    Challenge.lean. Every proof is checked by Lean.
+    Challenge.lean. In the latest task, the agent bumped Lean, Mathlib and APAP and removed the
+    dependency on Tau Ceti: it proved Minkowski's second theorem for a Euclidean norm from the
+    first theorem in Mathlib, and replaced the successive minima of a convex body by a discrete
+    form of John's theorem that it proved by induction on the dimension. Every proof is checked
+    by Lean.
 
 fidelity:
   divergences: >-
@@ -478,7 +478,7 @@ alignment:
       lean: "ChangFreimanRuzsa.exists_proper_gap_chordSet"
       module: "ChangFreimanRuzsa.BogolyubovRuzsa.BohrSet"
       status: "proved"
-      note: "Through Minkowski's second theorem from Tau Ceti; ZMod q need not have q prime."
+      note: "Through Minkowski's second theorem; ZMod q need not have q prime."
     - source: "Chang, Lemma 1.2"
       lean: "GAP.proper_freimanImage"
       module: "ChangFreimanRuzsa.GAP.FreimanHom"
@@ -511,7 +511,8 @@ alignment:
       module: "ChangFreimanRuzsa.Properization.BodyProgression"
       status: "proved"
       note: >-
-        A t-proper progression of dimension r with at most (3 r!^2)^r r! vol K points,
+        A t-proper progression of dimension at most r with at most
+        (r (r + 2) / 2 r!^2)^r vol K points,
         containing a (2 t r r!^2)-proper convex progression of dimension r whose body K is a
         full symmetric body.
     - source: "Green, Progressions and convex geometry, Lemma 2.2"
@@ -526,5 +527,5 @@ alignment:
       note: "Chang's |P| = l(P) is equivalent to P.Proper 1, the distinctness of the points."
 
 acknowledgements: >-
-  Lean 4 and Mathlib; the APAP project of Yaël Dillies and Bhavik Mehta; the Tau Ceti
-  project; the Palomar registry template.
+  Lean 4 and Mathlib; the APAP project of Yaël Dillies and Bhavik Mehta; the Palomar
+  registry template.

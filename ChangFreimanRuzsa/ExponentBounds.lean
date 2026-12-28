@@ -205,7 +205,6 @@ lemma tProperExponent_le {t R : ℕ} (ht : 1 ≤ t) (hκ : 2 ≤ κ) (hR : (R : 
     tProperExponent t R ≤ 2 * κ * Real.log t + 20 * κ ^ 2 * (1 + Real.log κ) := by
   have hL := Real.log_nonneg (by linarith : (1 : ℝ) ≤ κ)
   have hR0 := Nat.cast_nonneg (α := ℝ) R
-  have hR2 : (R : ℝ) ≤ 2 * κ := by linarith
   have h2κ : Real.log (2 * κ) ≤ 0.7 + Real.log κ := by
     rw [Real.log_mul (by norm_num) (by linarith)]
     linarith [Real.log_two_lt_d9]
@@ -217,26 +216,24 @@ lemma tProperExponent_le {t R : ℕ} (ht : 1 ≤ t) (hκ : 2 ≤ κ) (hR : (R : 
     grw [← h2κ, ← Real.log_pow]
     refine Real.log_le_log (by positivity) ?_
     calc (R.factorial : ℝ) ≤ (R : ℝ) ^ R := by exact_mod_cast Nat.factorial_le_pow R
-      _ ≤ (2 * κ) ^ R := by gcongr
-  have hf : (0 : ℝ) < R.factorial := by exact_mod_cast Nat.factorial_pos R
-  have hR1 : Real.log (R + 1) ≤ 0.7 + Real.log κ :=
-    (Real.log_le_log (by positivity) hR).trans h2κ
-  unfold tProperExponent
-  push_cast
-  rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
-    Real.log_pow, Real.log_pow, Real.log_mul (by positivity) (by positivity),
-    Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
-    Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
-    Real.log_pow, Real.log_pow]
-  push_cast
+      _ ≤ (2 * κ) ^ R := by gcongr; linarith
+  have ht' : (0 : ℝ) < t := Nat.cast_pos.2 ht
+  have hlogt : 0 ≤ Real.log t := Real.log_nonneg (Nat.one_le_cast.2 ht)
+  have hexp : tProperExponent t R =
+      R * (Real.log t + 5 * Real.log (R + 2) + 4 * Real.log R.factorial) := by
+    rw [tProperExponent, Nat.cast_pow, Real.log_pow]
+    push_cast
+    rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
+      Real.log_pow, Real.log_pow]
+    push_cast
+    ring
   have hc : 0 ≤ 0.7 + Real.log κ := by linarith
-  nlinarith [mul_le_mul_of_nonneg_right hR2
-      (Real.log_nonneg (Nat.one_le_cast.2 ht) : (0 : ℝ) ≤ Real.log t),
-    mul_le_mul_of_nonneg_left hfac hR0, mul_le_mul_of_nonneg_left hR1 hR0,
-    mul_le_mul_of_nonneg_left h3κ hR0, mul_le_mul_of_nonneg_right hR2 hc,
-    mul_le_mul_of_nonneg_right (mul_le_mul hR2 hR2 hR0 (by linarith)) hc,
-    mul_le_mul_of_nonneg_right (by nlinarith : κ ≤ κ ^ 2 / 2) hL,
-    mul_le_mul_of_nonneg_right hR2 (by norm_num : (0 : ℝ) ≤ 1.8),
-    Real.log_two_lt_d9, Real.log_three_lt_d9]
+  rw [hexp]
+  calc (R : ℝ) * (Real.log t + 5 * Real.log (R + 2) + 4 * Real.log R.factorial)
+    _ ≤ R * (Real.log t + 5 * (1.1 + Real.log κ) + 4 * (R * (0.7 + Real.log κ))) := by gcongr
+    _ ≤ (2 * κ - 1) *
+          (Real.log t + 5 * (1.1 + Real.log κ) + 4 * ((2 * κ - 1) * (0.7 + Real.log κ))) := by
+      gcongr <;> linarith
+    _ ≤ _ := by nlinarith [mul_nonneg (by linarith : 0 ≤ κ - 2) hL, sq_nonneg κ]
 
 end ChangFreimanRuzsa

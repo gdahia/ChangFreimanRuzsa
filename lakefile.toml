@@ -13,13 +13,7 @@ maxSynthPendingDepth = 3
 [[require]]
 name = "APAP"
 git = "https://github.com/YaelDillies/apap.git"
-rev = "ca703d2781333f2896032807a09c42fd6d792430"
-
-# Source of Minkowski's second theorem.
-[[require]]
-name = "TauCeti"
-git = "https://github.com/TauCetiProject/TauCeti.git"
-rev = "8da081f38942c3b2b4930ac863f772106d6ef9d8"
+rev = "04de0e7386c0cab0403ae00a1253f78f53b3d0e8"
 
 # Source of the affine dimension of a finite set, of Ruzsa's lower bound for sumsets and of the
 # Freiman dimension.
@@ -29,11 +23,11 @@ git = "https://github.com/gdahia/SumOfSetsInSeveralDimensions"
 rev = "24fcd0e57388a656c971fb54d47881123bc35128"
 
 # Last, so that its pins of the shared dependencies take precedence on `lake update`. Pinned to
-# the commit TauCeti pins, since Palomar requires TauCeti's exact manifest closure.
+# the commit APAP and add-combi pin.
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"
+rev = "d2686569a7d0d5ca44363542c6426a988443c157"
 
 # The proof development; `Solution.lean` imports it.
 [[lean_lib]]

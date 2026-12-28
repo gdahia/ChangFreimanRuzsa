@@ -8,9 +8,9 @@ size by ensuring that the progression $P$ is $t$-proper in the sense that $t P$
 is proper. The bound on the size proved here has the form
 $\exp(C \kappa^2 (1 + \log \kappa)^3 + 2 \kappa \log t)$ of Chang's bound, with an explicit
 constant $C$. The proof uses Chang's lemma on large spectra from
-[APAP](https://github.com/YaelDillies/apap), and Minkowski's second theorem and the volume of
-cross-polytopes from [Tau Ceti](https://github.com/TauCetiProject/TauCeti). The passage to a
-$t$-proper progression follows the convex-body argument of Bilu, in the form of Green's notes
+[APAP](https://github.com/YaelDillies/apap), and proves Minkowski's second theorem for a Euclidean
+norm from Minkowski's first theorem in Mathlib. The passage to a $t$-proper progression follows
+the convex-body argument of Bilu, in the form of Green's notes
 [*Progressions and convex geometry*](https://people.maths.ox.ac.uk/greenbj/papers/convexnotes.pdf).
 
 ## Results
@@ -126,7 +126,8 @@ The library also states the theorems with named exponents, which the explicit bo
 | `GeometryOfNumbers/IntegerLattice.lean`, `GeometryOfNumbers/LatticeCoordinates.lean` | Integer lattices in subspaces, saturated spans, coordinates in a basis of the lattice of integer points of a span |
 | `GeometryOfNumbers/LatticePointCount.lean`, `GeometryOfNumbers/SymmetricBody.lean` | Integer points and volume, the theorem of van der Corput, symmetric convex bodies whose integer points span |
 | `GeometryOfNumbers/ProjectionVolume.lean`, `GeometryOfNumbers/RealBox.lean` | The volume of a projection of a symmetric convex body, real boxes |
-| `GeometryOfNumbers/MinkowskiSecond.lean` | Minkowski's second theorem for a weighted sum of squares |
+| `GeometryOfNumbers/MinkowskiSecond.lean` | Minkowski's second theorem for a Euclidean norm and for a weighted sum of squares |
+| `GeometryOfNumbers/BalancedConvex.lean`, `GeometryOfNumbers/ShortestVector.lean`, `GeometryOfNumbers/DiscreteJohn.lean` | Dilates of balanced convex sets, shortest lattice vectors, and a discrete form of John's theorem |
 | `BogolyubovRuzsa/` | Ruzsa's model lemma, Chang's lemma and Bohr sets, a proper progression in a Bohr set, and the Bogolyubov–Ruzsa lemma in `ZMod q` |
 | `Covering/` | Chang's packing argument and the progression containing `X`, with the exponent `containerExponent` |
 | `FreimanDimension/` | The Freiman model of a set of integer points, and the central section of a symmetric body by the span of the model |
@@ -159,7 +160,7 @@ required by.
 
 ## Build
 
-The Lean, Mathlib, APAP, Tau Ceti and SumOfSetsInSeveralDimensions versions are pinned
+The Lean, Mathlib, APAP and SumOfSetsInSeveralDimensions versions are pinned
 in `lean-toolchain`, `lakefile.toml` and `lake-manifest.json`.
 
 ```sh

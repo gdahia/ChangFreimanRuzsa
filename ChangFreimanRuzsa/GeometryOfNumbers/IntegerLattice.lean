@@ -6,7 +6,6 @@ Authors: Gabriel Dahia
 module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
-import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 
 /-!
 # Integer lattices in coordinate subspaces

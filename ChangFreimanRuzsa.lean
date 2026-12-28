@@ -20,13 +20,16 @@ public import ChangFreimanRuzsa.GAP.Basic
 public import ChangFreimanRuzsa.GAP.Constructions
 public import ChangFreimanRuzsa.GAP.FreimanHom
 public import ChangFreimanRuzsa.GAP.Symmetric
+public import ChangFreimanRuzsa.GeometryOfNumbers.BalancedConvex
 public import ChangFreimanRuzsa.GeometryOfNumbers.ConvexBody
+public import ChangFreimanRuzsa.GeometryOfNumbers.DiscreteJohn
 public import ChangFreimanRuzsa.GeometryOfNumbers.IntegerLattice
 public import ChangFreimanRuzsa.GeometryOfNumbers.LatticeCoordinates
 public import ChangFreimanRuzsa.GeometryOfNumbers.LatticePointCount
 public import ChangFreimanRuzsa.GeometryOfNumbers.MinkowskiSecond
 public import ChangFreimanRuzsa.GeometryOfNumbers.ProjectionVolume
 public import ChangFreimanRuzsa.GeometryOfNumbers.RealBox
+public import ChangFreimanRuzsa.GeometryOfNumbers.ShortestVector
 public import ChangFreimanRuzsa.GeometryOfNumbers.SymmetricBody
 public import ChangFreimanRuzsa.Int
 public import ChangFreimanRuzsa.Properization.BodyProgression

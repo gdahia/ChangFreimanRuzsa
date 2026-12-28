@@ -5,98 +5,248 @@ Authors: Gabriel Dahia
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.Algebra.Module.ZLattice.Covolume
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
-import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Minkowski
+import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.MeasureTheory.Group.GeometryOfNumbers
+import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
-# Minkowski's second theorem for a weighted sum of squares
+# Minkowski's second theorem in a Euclidean space
 
-Let `B : Matrix (Fin n) (Fin n) ℤ` have nonzero determinant and let `w : Fin n → ℕ` be positive
-weights. The lattice of the vectors `B *ᵥ c` with `c : Fin n → ℤ`, with the norm
-`x ↦ ∑ j, w j * x j ^ 2`, is a positive definite integral lattice of determinant
-`B.det ^ 2 * ∏ j, w j`. Minkowski's second theorem, in the form proved in the Tau Ceti library,
-gives `n` linearly independent vectors of this lattice whose norms have product at most
-`2 ^ n * n ! * (B.det ^ 2 * ∏ j, w j)`.
+Let `L` be a lattice in a Euclidean space `E` of dimension `n`. This file finds linearly independent
+vectors `v i` of `L` with `(∏ i, ‖v i‖) * vol B ≤ 2 ^ n * covol L`, where `B` is the open unit ball.
+This is the upper bound of Minkowski's second theorem for a Euclidean norm.
 
-The main result is `exists_linearIndependent_prod_weightedNorm_le`.
+Take a family `v` of `n` linearly independent vectors of `L` that minimizes `∑ i, ‖v i‖`, ordered so
+that `‖v i‖` is monotone. If the coefficient of `v i` in `x ∈ L` is not zero, then `v i` can be
+replaced by `x`, so `‖v i‖ ≤ ‖x‖`. Let `e` be the orthonormal basis that the Gram–Schmidt process
+gives for `v`. The ellipsoid `∑ i, (⟪e i, x⟫ / ‖v i‖) ^ 2 < 1` has volume `(∏ i, ‖v i‖) * vol B`. It
+contains no nonzero `x ∈ L`: if `m` is the largest index with a nonzero coefficient in `x`, then
+only the terms with `i ≤ m` are nonzero, and they sum to at least `‖x‖ ^ 2 / ‖v m‖ ^ 2 ≥ 1`. The
+bound is then Minkowski's first theorem for the ellipsoid.
+
+## Main statements
+
+* `exists_linearIndependent_prod_norm_mul_volume_ball_le`: Minkowski's second theorem.
+* `exists_linearIndependent_prod_weightedNorm_le`: its form for the lattice of integer combinations
+  of the columns of a matrix and a weighted Euclidean norm.
 -/
 
 public section
 
+open InnerProductSpace MeasureTheory Module
+open scoped RealInnerProductSpace
+
 namespace ChangFreimanRuzsa
 
-open Matrix Module TauCeti
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
+
+/-! ### Reduced families of lattice vectors -/
+
+/-- The vectors `v i` form a basis of `E` contained in `L`, their norms are monotone, and
+`‖v i‖ ≤ ‖x‖` for every `x ∈ L` with a nonzero coefficient at `v i`. -/
+private structure IsReduced (L : Submodule ℤ E) (v : Basis (Fin n) ℝ E) : Prop where
+  mem (i : Fin n) : v i ∈ L
+  monotone : Monotone fun i ↦ ‖v i‖
+  norm_le (x : E) (hx : x ∈ L) (i : Fin n) (hi : v.repr x i ≠ 0) : ‖v i‖ ≤ ‖x‖
+
+variable [FiniteDimensional ℝ E] {L : Submodule ℤ E} [DiscreteTopology L]
+
+/-- Among the bases of `E` contained in `L` one minimizes `∑ i, ‖v i‖`. -/
+private lemma exists_basis_forall_sum_norm_le [IsZLattice ℝ L] (hn : finrank ℝ E = n) :
+    ∃ v : Basis (Fin n) ℝ E, (∀ i, v i ∈ L) ∧
+      ∀ u : Fin n → E, (∀ i, u i ∈ L) → LinearIndependent ℝ u → ∑ i, ‖v i‖ ≤ ∑ i, ‖u i‖ := by
+  have hL : (finrank ℤ L) = n := (ZLattice.rank ℝ L).trans hn
+  set v₀ := (finBasisOfFinrankEq ℤ L hL).ofZLatticeBasis ℝ L
+  have hv₀ (i : Fin n) : v₀ i ∈ L := by
+    rw [Basis.ofZLatticeBasis_apply]
+    exact Subtype.property _
+  set S : Set (Fin n → E) :=
+    {v | (∀ i, v i ∈ L) ∧ LinearIndependent ℝ v ∧ ∑ i, ‖v i‖ ≤ ∑ i, ‖v₀ i‖}
+  have hS : S.Finite := by
+    refine (Set.Finite.pi' fun _ ↦ Metric.finite_isBounded_inter_isClosed
+      (s := (L : Set E)) (K := Metric.closedBall 0 (∑ i, ‖v₀ i‖)) ⟨‹_›⟩
+      Metric.isBounded_closedBall
+      (AddSubgroup.isClosed_of_discreteTopology (U := L.toAddSubgroup))).subset
+      fun v hv i ↦ ⟨?_, hv.1 i⟩
+    rw [mem_closedBall_zero_iff]
+    exact (Finset.single_le_sum (fun j _ ↦ norm_nonneg (v j)) (Finset.mem_univ i)).trans hv.2.2
+  obtain ⟨v, hv, hmin⟩ := S.exists_min_image (fun v ↦ ∑ i, ‖v i‖) hS
+    ⟨v₀, hv₀, v₀.linearIndependent, le_rfl⟩
+  refine ⟨.mk hv.2.1 (hv.2.1.span_eq_top_of_card_eq_finrank' (by simp [hn])).ge,
+    by simpa using hv.1, fun u hu hu' ↦ ?_⟩
+  simp only [Basis.coe_mk]
+  rcases le_total (∑ i, ‖u i‖) (∑ i, ‖v₀ i‖) with h | h
+  · exact hmin u ⟨hu, hu', h⟩
+  · exact hv.2.2.trans h
+
+private lemma exists_isReduced [IsZLattice ℝ L] (hn : finrank ℝ E = n) :
+    ∃ v : Basis (Fin n) ℝ E, IsReduced L v := by
+  obtain ⟨v, hv, hmin⟩ := exists_basis_forall_sum_norm_le (L := L) hn
+  set σ := Tuple.sort fun i ↦ ‖v i‖
+  set b := v.reindex σ.symm
+  have hb (i : Fin n) : b i = v (σ i) := by simp [b]
+  refine ⟨b, fun i ↦ hb i ▸ hv _, ?_, ?_⟩
+  · simp only [hb]
+    exact Tuple.monotone_sort fun i ↦ ‖v i‖
+  intro x hx i hi
+  have hli' : LinearIndependent ℝ (Function.update b i x) :=
+    b.linearIndependent.update i x ⟨1, one_mem _, b.repr x, by simpa using hi, by simp⟩
+  have h := hmin (Function.update b i x) (fun j ↦ ?_) hli'
+  · have hsum : ∑ j ∈ Finset.univ.erase i, ‖Function.update b i x j‖ =
+        ∑ j ∈ Finset.univ.erase i, ‖b j‖ := by
+      refine Finset.sum_congr rfl fun j hj ↦ ?_
+      rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
+    rw [← Equiv.sum_comp σ fun j ↦ ‖v j‖] at h
+    simp only [← hb] at h
+    rwa [← Finset.add_sum_erase _ _ (Finset.mem_univ i),
+      ← Finset.add_sum_erase _ (fun j ↦ ‖Function.update b i x j‖) (Finset.mem_univ i), hsum,
+      Function.update_self, add_le_add_iff_right] at h
+  · rcases eq_or_ne j i with rfl | hj
+    · simpa using hx
+    · simpa [hj, hb] using hv _
+
+/-! ### The ellipsoid of a reduced family -/
+
+variable {v : Basis (Fin n) ℝ E}
+
+/-- The orthonormal basis that the Gram–Schmidt process gives for `v`. -/
+private noncomputable def orthoBasis (v : Basis (Fin n) ℝ E) : OrthonormalBasis (Fin n) ℝ E :=
+  gramSchmidtOrthonormalBasis (finrank_eq_card_basis v) v
+
+/-- The linear map that divides the `i`-th coordinate in `orthoBasis v` by `‖v i‖`. -/
+private noncomputable def rescale (v : Basis (Fin n) ℝ E) : E →ₗ[ℝ] E :=
+  Matrix.toLin (orthoBasis v).toBasis (orthoBasis v).toBasis (Matrix.diagonal fun i ↦ ‖v i‖⁻¹)
+
+private lemma det_rescale : LinearMap.det (rescale v) = (∏ i, ‖v i‖)⁻¹ := by
+  rw [rescale, LinearMap.det_toLin, Matrix.det_diagonal, Finset.prod_inv_distrib]
+
+private lemma inner_rescale (x : E) (i : Fin n) :
+    ⟪orthoBasis v i, rescale v x⟫ = ‖v i‖⁻¹ * ⟪orthoBasis v i, x⟫ := by
+  have h := LinearMap.toMatrix_mulVec_repr (orthoBasis v).toBasis (orthoBasis v).toBasis
+    (rescale v) x
+  nth_rw 1 [rescale] at h
+  rw [LinearMap.toMatrix_toLin] at h
+  simpa [Matrix.mulVec_diagonal, OrthonormalBasis.repr_apply_apply] using (congr_fun h i).symm
+
+omit [DiscreteTopology L] in
+/-- The image of a nonzero lattice point under `rescale v` has norm at least `1`. -/
+private lemma IsReduced.one_le_norm_rescale (hv : IsReduced L v) {x : E} (hx : x ∈ L)
+    (hx₀ : x ≠ 0) : 1 ≤ ‖rescale v x‖ := by
+  obtain ⟨m, hm, hmax⟩ := (Finset.univ.filter fun i ↦ v.repr x i ≠ 0).exists_max_image id (by
+    by_contra h
+    simp only [Finset.not_nonempty_iff_eq_empty, Finset.filter_eq_empty_iff, Finset.mem_univ,
+      true_implies, not_not] at h
+    exact hx₀ (v.repr.map_eq_zero_iff.1 (Finsupp.ext h)))
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, id] at hm hmax
+  have hzero (j : Fin n) (hj : m < j) : ⟪orthoBasis v j, x⟫ = 0 := by
+    rw [← v.sum_repr x, inner_sum]
+    refine Finset.sum_eq_zero fun i _ ↦ ?_
+    rw [inner_smul_right]
+    rcases lt_or_ge m i with hi | hi
+    · rw [not_not.1 fun h ↦ (hmax i h).not_gt hi, zero_mul]
+    · rw [orthoBasis, gramSchmidtOrthonormalBasis_inv_triangular _ _ (hi.trans_lt hj), mul_zero]
+  have hvm : 0 < ‖v m‖ := norm_pos_iff.2 (v.ne_zero m)
+  have hle : (‖v m‖⁻¹ * ‖x‖) ^ 2 ≤ ‖rescale v x‖ ^ 2 := by
+    rw [mul_pow, ← (orthoBasis v).sum_sq_inner_right x,
+      ← (orthoBasis v).sum_sq_inner_right (rescale v x), Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    rw [inner_rescale, mul_pow]
+    rcases lt_or_ge m i with hi | hi
+    · simp [hzero i hi]
+    · gcongr
+      · exact norm_pos_iff.2 (v.ne_zero i)
+      · exact hv.monotone hi
+  refine le_trans ?_ (le_of_sq_le_sq hle (norm_nonneg _))
+  rw [inv_mul_eq_div, one_le_div hvm]
+  exact hv.norm_le x hx m hm
+
+variable [MeasurableSpace E] [BorelSpace E]
+
+/-- **Minkowski's second theorem** for a Euclidean norm. A lattice `L` in a Euclidean space of
+dimension `n` contains `n` linearly independent vectors `v i` with
+`(∏ i, ‖v i‖) * vol B ≤ 2 ^ n * covol L`, where `B` is the open unit ball. -/
+theorem exists_linearIndependent_prod_norm_mul_volume_ball_le (L : Submodule ℤ E)
+    [DiscreteTopology L] [IsZLattice ℝ L] (hn : finrank ℝ E = n) :
+    ∃ v : Fin n → E, (∀ i, v i ∈ L) ∧ LinearIndependent ℝ v ∧
+      (∏ i, ‖v i‖) * volume.real (Metric.ball (0 : E) 1) ≤ 2 ^ n * ZLattice.covolume L := by
+  obtain ⟨v, hv⟩ := exists_isReduced (L := L) hn
+  refine ⟨v, hv.mem, v.linearIndependent, ?_⟩
+  have hprod : 0 < ∏ i, ‖v i‖ := Finset.prod_pos fun i _ ↦ norm_pos_iff.2 (v.ne_zero i)
+  have hvol : volume (rescale v ⁻¹' Metric.ball 0 1) =
+      ENNReal.ofReal (∏ i, ‖v i‖) * volume (Metric.ball (0 : E) 1) := by
+    rw [Measure.addHaar_preimage_linearMap _ (by simp [det_rescale, hprod.ne']), det_rescale,
+      inv_inv, abs_of_pos hprod]
+  have hfund := ZLattice.isAddFundamentalDomain (Free.chooseBasis ℤ L) (volume : Measure E)
+  have h : volume (rescale v ⁻¹' Metric.ball 0 1) ≤
+      volume (ZSpan.fundamentalDomain ((Free.chooseBasis ℤ L).ofZLatticeBasis ℝ L)) * 2 ^ n := by
+    by_contra! hlt
+    have : Countable L.toAddSubgroup := inferInstanceAs (Countable L)
+    obtain ⟨x, hx₀, hx⟩ := exists_ne_zero_mem_lattice_of_measure_mul_two_pow_lt_measure
+      (L := L.toAddSubgroup) hfund (s := rescale v ⁻¹' Metric.ball 0 1) (by simp)
+      ((convex_ball 0 1).linear_preimage _) (hn ▸ hlt)
+    rw [Set.mem_preimage, mem_ball_zero_iff] at hx
+    exact hx.not_ge (hv.one_le_norm_rescale x.property (by simpa using hx₀))
+  rw [ZLattice.covolume_eq_measure_fundamentalDomain L volume hfund, mul_comm (2 ^ n)]
+  have := ENNReal.toReal_mono (ENNReal.mul_ne_top
+    (ZSpan.fundamentalDomain_isBounded _).measure_lt_top.ne (by finiteness)) (hvol ▸ h)
+  simpa [measureReal_def, hprod.le] using this
+
+/-! ### The lattice of an integer matrix with a weighted norm -/
+
+section WeightedNorm
+
 open scoped Nat
 
-variable {n : ℕ} {B : Matrix (Fin n) (Fin n) ℤ} {w : Fin n → ℕ}
+variable {B : Matrix (Fin n) (Fin n) ℤ} {w : Fin n → ℕ}
 
-/-- The Gram matrix `Bᵀ * diagonal w * B` of the columns of `B` for the form
-`x ↦ ∑ j, w j * x j ^ 2`. -/
-private def weightedGram (B : Matrix (Fin n) (Fin n) ℤ) (w : Fin n → ℕ) :
-    Matrix (Fin n) (Fin n) ℤ :=
-  Bᵀ * diagonal (fun j ↦ (w j : ℤ)) * B
+/-- The vector with the coordinates `√(w j) * x j`, whose Euclidean norm is the square root of
+`∑ j, w j * x j ^ 2`. -/
+private noncomputable def weightedVec (w : Fin n → ℕ) :
+    (Fin n → ℤ) →ₗ[ℤ] EuclideanSpace ℝ (Fin n) where
+  toFun x := WithLp.toLp 2 fun j ↦ √(w j) * x j
+  map_add' x y := by ext j; simp [mul_add]
+  map_smul' c x := by ext j; simp [mul_left_comm]
 
-private lemma weightedGram_isSymm (B : Matrix (Fin n) (Fin n) ℤ) (w : Fin n → ℕ) :
-    (weightedGram B w).IsSymm := by
-  simp [Matrix.IsSymm, weightedGram, Matrix.mul_assoc]
+private lemma norm_weightedVec_sq (x : Fin n → ℤ) :
+    ‖weightedVec w x‖ ^ 2 = ∑ j, (w j : ℝ) * x j ^ 2 := by
+  simp [weightedVec, EuclideanSpace.norm_sq_eq, mul_pow]
 
-private lemma dotProduct_weightedGram_mulVec (c : Fin n → ℤ) :
-    c ⬝ᵥ weightedGram B w *ᵥ c = ∑ j, (w j : ℤ) * (B *ᵥ c) j ^ 2 := by
-  rw [weightedGram, ← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose,
-    dotProduct]
-  congr with j
-  rw [mulVec_diagonal]
-  ring
+private lemma det_weightedVec (B : Matrix (Fin n) (Fin n) ℤ) (w : Fin n → ℕ) :
+    (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.det (fun j ↦ weightedVec w (B.col j)) =
+      (∏ j, √(w j)) * B.det := by
+  rw [Basis.det_apply, ← Matrix.det_diagonal, Int.cast_det, ← Matrix.det_mul]
+  congr 1
+  ext i j
+  simp [Basis.toMatrix_apply, weightedVec, Matrix.diagonal_mul]
 
-private lemma posDef_weightedGram (hB : B.det ≠ 0) (hw : ∀ j, 0 < w j) :
-    ((weightedGram B w).map (Int.castRingHom ℚ)).PosDef := by
-  have hmap : (weightedGram B w).map (Int.castRingHom ℚ) = (B.map (Int.castRingHom ℚ))ᴴ *
-      diagonal (fun j ↦ (w j : ℚ)) * B.map (Int.castRingHom ℚ) := by
-    rw [weightedGram, Matrix.map_mul, Matrix.map_mul, conjTranspose_eq_transpose_of_trivial,
-      transpose_map, diagonal_map (map_zero _)]
-    simp
-  rw [hmap]
-  exact (PosDef.diagonal (by simpa using hw)).conjTranspose_mul_mul_same
-    (mulVec_injective_of_det_ne_zero (by simpa [← Int.cast_det] using hB))
+private lemma prod_sqrt_pos (hw : ∀ j, 0 < w j) : 0 < ∏ j, √(w j : ℝ) :=
+  Finset.prod_pos fun j _ ↦ Real.sqrt_pos.2 (Nat.cast_pos.2 (hw j))
 
-/-- The lattice `ℤ ^ n` with the form `c ↦ ∑ j, w j * (B *ᵥ c) j ^ 2`. -/
-private noncomputable def weightedLattice (B : Matrix (Fin n) (Fin n) ℤ) (w : Fin n → ℕ) :
-    IntegralLattice (Fin n → ℚ) :=
-  IntegralLattice.ofGramMatrix (Pi.basisFun ℚ (Fin n)) (weightedGram B w) (weightedGram_isSymm B w)
+/-- The basis of the weighted columns of `B`. -/
+private noncomputable def weightedBasis (hB : B.det ≠ 0) (hw : ∀ j, 0 < w j) :
+    Basis (Fin n) ℝ (EuclideanSpace ℝ (Fin n)) :=
+  have h := (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.is_basis_iff_det.2 (by
+    rw [det_weightedVec]
+    exact (mul_ne_zero (prod_sqrt_pos hw).ne' (Int.cast_ne_zero.2 hB)).isUnit)
+  .mk h.1 h.2.ge
 
-private lemma determinant_weightedLattice :
-    (weightedLattice B w).determinant = B.det ^ 2 * ∏ j, (w j : ℤ) := by
-  rw [weightedLattice, IntegralLattice.determinant_ofGramMatrix, weightedGram, det_mul, det_mul,
-    det_transpose, det_diagonal]
-  ring
+private lemma weightedBasis_apply (hB : B.det ≠ 0) (hw : ∀ j, 0 < w j) (j : Fin n) :
+    weightedBasis hB hw j = weightedVec w (B.col j) := by
+  simp [weightedBasis]
 
-/-- The basis of `weightedLattice B w` given by the standard basis of `ℤ ^ n`. -/
-private noncomputable def weightedBasis (B : Matrix (Fin n) (Fin n) ℤ) (w : Fin n → ℕ) :
-    Basis (Fin n) ℤ (weightedLattice B w) :=
-  IntegralLattice.ofGramMatrix.basis _ _ _
-
-/-- The vector `B *ᵥ c`, where `c` is the coordinate vector of a point of `weightedLattice B w` in
-the basis `weightedBasis B w`. -/
-private noncomputable def weightedVec (B : Matrix (Fin n) (Fin n) ℤ) (w : Fin n → ℕ) :
-    weightedLattice B w →ₗ[ℤ] (Fin n → ℤ) :=
-  B.mulVecLin ∘ₗ (weightedBasis B w).equivFun.toLinearMap
-
-private lemma weightedVec_injective (hB : B.det ≠ 0) :
-    Function.Injective (weightedVec B w) :=
-  (mulVec_injective_of_det_ne_zero hB).comp (weightedBasis B w).equivFun.injective
-
-private lemma integralNorm_weightedLattice (y : weightedLattice B w) :
-    (weightedLattice B w).integralNorm y = ∑ j, (w j : ℤ) * weightedVec B w y j ^ 2 := by
-  have hform : (weightedLattice B w).integralForm =
-      Matrix.toBilin (weightedBasis B w) (weightedGram B w) := by
-    rw [← IntegralLattice.gramMatrix_ofGramMatrix (Pi.basisFun ℚ (Fin n)) (weightedGram B w)
-      (weightedGram_isSymm B w), IntegralLattice.gramMatrix_eq_toMatrix]
-    exact (Matrix.toBilin_toMatrix _ _).symm
-  rw [IntegralLattice.integralNorm_apply, hform, Matrix.toBilin_apply]
-  refine .trans ?_ (dotProduct_weightedGram_mulVec ((weightedBasis B w).equivFun y))
-  simp [dotProduct, mulVec, Finset.mul_sum, mul_assoc]
+private lemma covolume_weightedBasis (hB : B.det ≠ 0) (hw : ∀ j, 0 < w j) :
+    ZLattice.covolume (Submodule.span ℤ (Set.range (weightedBasis hB hw))) =
+      (∏ j, √(w j)) * |(B.det : ℝ)| := by
+  have hstd : volume.real (ZSpan.fundamentalDomain (EuclideanSpace.basisFun (Fin n) ℝ).toBasis) =
+      1 := by
+    rw [measureReal_congr (ZSpan.fundamentalDomain_ae_parallelepiped _ _), measureReal_def,
+      OrthonormalBasis.coe_toBasis, OrthonormalBasis.volume_parallelepiped, ENNReal.toReal_one]
+  rw [ZLattice.covolume_eq_measure_fundamentalDomain _ _ (ZSpan.isAddFundamentalDomain _ _),
+    ZSpan.measureReal_fundamentalDomain _ _ (EuclideanSpace.basisFun (Fin n) ℝ).toBasis, hstd,
+    funext (weightedBasis_apply hB hw), det_weightedVec, mul_one, abs_mul,
+    abs_of_pos (prod_sqrt_pos hw)]
 
 /-- `Gamma (n / 2 + 1) ^ 2 ≤ n !`, by the log-convexity of `Gamma` between `1` and `n + 1`. -/
 private lemma gamma_sq_le_factorial (n : ℕ) : Real.Gamma (n / 2 + 1) ^ 2 ≤ n ! := by
@@ -120,26 +270,41 @@ private lemma le_of_mul_pi_pow_le {P Δ : ℝ} (hP : 0 ≤ P) (hΔ : 0 ≤ Δ)
 /-- **Minkowski's second theorem** for the lattice of the vectors `B *ᵥ c` with `c : Fin n → ℤ`
 and the norm `x ↦ ∑ j, w j * x j ^ 2`. There are `n` linearly independent lattice vectors whose
 norms have product at most `2 ^ n * n ! * (B.det ^ 2 * ∏ j, w j)`. -/
-lemma exists_linearIndependent_prod_weightedNorm_le (hB : B.det ≠ 0) (hw : ∀ j, 0 < w j) :
-    ∃ v : Fin n → Fin n → ℤ, LinearIndependent ℤ v ∧ (∀ i, ∃ c, B *ᵥ c = v i) ∧
+theorem exists_linearIndependent_prod_weightedNorm_le (hB : B.det ≠ 0) (hw : ∀ j, 0 < w j) :
+    ∃ v : Fin n → Fin n → ℤ, LinearIndependent ℤ v ∧ (∀ i, ∃ c, B.mulVec c = v i) ∧
       ∏ i, ∑ j, (w j : ℝ) * v i j ^ 2 ≤ 2 ^ n * n ! * ((B.det : ℝ) ^ 2 * ∏ j, (w j : ℝ)) := by
-  set L := weightedLattice B w
-  have hL : L.IsPosDef :=
-    (IntegralLattice.isPosDef_ofGramMatrix_iff _ _ _).mpr (posDef_weightedGram hB hw)
-  have hn : finrank ℤ L = n := by simpa using finrank_eq_card_basis (weightedBasis B w)
-  obtain ⟨x, hx, hnorm⟩ :=
-    hL.isPosSemidef.exists_linearIndependent_integralNorm_eq_successiveMinimum
-  refine ⟨fun i ↦ weightedVec B w (x (finCongr hn.symm i)), ?_, fun i ↦ ⟨_, rfl⟩, ?_⟩
-  · exact (hx.comp _ (finCongr hn.symm).injective).map' _
-      (LinearMap.ker_eq_bot.mpr (weightedVec_injective hB))
-  · have hprod : ∏ i, (L.successiveMinimum i : ℝ) =
-        ∏ i, ∑ j, (w j : ℝ) * weightedVec B w (x (finCongr hn.symm i)) j ^ 2 := by
-      rw [← (finCongr hn.symm).prod_comp]
-      congr with i
-      exact_mod_cast (hnorm _).symm.trans (integralNorm_weightedLattice _)
-    have hmink := hL.prod_successiveMinimum_mul_pi_pow_le
-    rw [hprod, determinant_weightedLattice] at hmink
-    simp only [hn] at hmink
-    exact_mod_cast le_of_mul_pi_pow_le (by positivity) (by positivity) hmink
+  rcases n.eq_zero_or_pos with rfl | hn
+  · exact ⟨0, linearIndependent_empty_type, Fin.rec0, by simp⟩
+  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  obtain ⟨u, hu, hli, hprod⟩ := exists_linearIndependent_prod_norm_mul_volume_ball_le
+    (Submodule.span ℤ (Set.range (weightedBasis hB hw))) finrank_euclideanSpace_fin
+  choose c hc using fun i ↦ (Submodule.mem_span_range_iff_exists_fun ℤ).1 (hu i)
+  have hcu (i : Fin n) : weightedVec w (B.mulVec (c i)) = u i := by
+    rw [← hc, Matrix.mulVec_eq_sum, map_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [weightedBasis_apply, ← map_smul]
+    congr 1
+    ext k
+    simp [mul_comm]
+  refine ⟨fun i ↦ B.mulVec (c i), .of_comp (weightedVec w) ?_, fun i ↦ ⟨_, rfl⟩, ?_⟩
+  · simpa [Function.comp_def, hcu] using hli.restrict_scalars' ℤ
+  · simp_rw [← norm_weightedVec_sq, hcu, Finset.prod_pow]
+    refine le_of_mul_pi_pow_le (by positivity) (by positivity) ?_
+    have hΓ : 0 < Real.Gamma (n / 2 + 1) := Real.Gamma_pos_of_pos (by positivity)
+    rw [covolume_weightedBasis, measureReal_def, EuclideanSpace.volume_ball, Fintype.card_fin,
+      ENNReal.ofReal_one, one_pow, one_mul, ENNReal.toReal_ofReal (by positivity),
+      ← mul_div_assoc, div_le_iff₀ hΓ] at hprod
+    have h := pow_le_pow_left₀ (by positivity) hprod 2
+    have hπ : (√Real.pi ^ n) ^ 2 = Real.pi ^ n := by
+      rw [← pow_mul, mul_comm, pow_mul, Real.sq_sqrt Real.pi_pos.le]
+    have hw' : (∏ j, √(w j : ℝ)) ^ 2 = ∏ j, (w j : ℝ) := by
+      rw [← Finset.prod_pow]
+      exact Finset.prod_congr rfl fun j _ ↦ Real.sq_sqrt (Nat.cast_nonneg _)
+    rw [mul_pow, hπ] at h
+    refine h.trans_eq ?_
+    rw [mul_pow, mul_pow, mul_pow, hw', sq_abs, ← pow_mul, mul_comm n 2, pow_mul]
+    ring
+
+end WeightedNorm
 
 end ChangFreimanRuzsa

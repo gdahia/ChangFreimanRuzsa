@@ -49,11 +49,10 @@ namespace ChangFreimanRuzsa
 open MeasureTheory Set SumOfSetsInSeveralDimensions
 open scoped Finset Pointwise
 
-/-- The logarithm of `(2 * t * (r + 1) * r! ^ 2 * (r + 2) ^ 2) ^ r * (3 * r! ^ 2) ^ r * r!`, the
-factor lost in dimension `r` when a symmetric body is turned into a `t`-proper progression. -/
+/-- The logarithm of `(t * (r + 2) ^ 5 * r! ^ 4) ^ r`, which bounds the factor lost in dimension `r`
+when a symmetric body is turned into a `t`-proper progression. -/
 @[expose] noncomputable def tProperExponent (t r : ℕ) : ℝ :=
-  Real.log (((2 * t * (r + 1) * r.factorial ^ 2 * (r + 2) ^ 2) ^ r * (3 * r.factorial ^ 2) ^ r *
-    r.factorial : ℕ) : ℝ)
+  Real.log (((t * (r + 2) ^ 5 * r.factorial ^ 4) ^ r : ℕ) : ℝ)
 
 variable {t : ℕ}
 
@@ -61,50 +60,67 @@ private lemma one_le_two_mul_mul_factorial_sq (ht : 1 ≤ t) (r : ℕ) :
     1 ≤ 2 * t * (r + 1) * r.factorial ^ 2 :=
   Nat.one_le_iff_ne_zero.2 (by simp [Nat.factorial_ne_zero]; grind)
 
-private lemma pow_le_pow_of_le {a b r R : ℕ} (hb : 1 ≤ b) (hab : a ≤ b) (hrR : r ≤ R) :
-    a ^ r ≤ b ^ R :=
-  (Nat.pow_le_pow_left hab r).trans (Nat.pow_le_pow_right hb hrR)
-
-private lemma three_mul_factorial_sq_pow_le {r R : ℕ} (hrR : r ≤ R) :
-    (3 * r.factorial ^ 2) ^ r ≤ (3 * R.factorial ^ 2) ^ R := by
-  refine pow_le_pow_of_le (Nat.one_le_iff_ne_zero.2 (by simp [Nat.factorial_ne_zero])) ?_ hrR
-  gcongr
-
-private lemma tProperFactor_mono (ht : 1 ≤ t) {r R : ℕ} (hrR : r ≤ R) :
-    (2 * t * (r + 1) * r.factorial ^ 2 * (r + 2) ^ 2) ^ r * (3 * r.factorial ^ 2) ^ r *
-        r.factorial ≤
-      (2 * t * (R + 1) * R.factorial ^ 2 * (R + 2) ^ 2) ^ R * (3 * R.factorial ^ 2) ^ R *
-        R.factorial := by
-  refine Nat.mul_le_mul (Nat.mul_le_mul (pow_le_pow_of_le ?_ ?_ hrR)
-    (three_mul_factorial_sq_pow_le hrR)) (Nat.factorial_le hrR)
-  · nlinarith [one_le_two_mul_mul_factorial_sq ht R]
-  · gcongr
-
-private lemma tProperFactor_pos (ht : 1 ≤ t) (r : ℕ) :
-    0 < (2 * t * (r + 1) * r.factorial ^ 2 * (r + 2) ^ 2) ^ r * (3 * r.factorial ^ 2) ^ r *
-      r.factorial := by
-  have := one_le_two_mul_mul_factorial_sq ht r
-  have := Nat.factorial_pos r
-  positivity
+private lemma one_le_mul_pow_mul_factorial_pow (ht : 1 ≤ t) (r : ℕ) :
+    1 ≤ t * (r + 2) ^ 5 * r.factorial ^ 4 :=
+  Nat.one_le_iff_ne_zero.2 (by simp [Nat.factorial_ne_zero]; grind)
 
 lemma tProperExponent_nonneg (ht : 1 ≤ t) (r : ℕ) : 0 ≤ tProperExponent t r :=
-  Real.log_nonneg (Nat.one_le_cast.2 (tProperFactor_pos ht r))
+  Real.log_nonneg (Nat.one_le_cast.2 (one_le_pow₀ (one_le_mul_pow_mul_factorial_pow ht r)))
 
 lemma tProperExponent_mono (ht : 1 ≤ t) {r R : ℕ} (hrR : r ≤ R) :
-    tProperExponent t r ≤ tProperExponent t R :=
-  Real.log_le_log (Nat.cast_pos.2 (tProperFactor_pos ht r))
-    (Nat.cast_le.2 (tProperFactor_mono ht hrR))
+    tProperExponent t r ≤ tProperExponent t R := by
+  refine Real.log_le_log
+    (Nat.cast_pos.2 (pow_pos (one_le_mul_pow_mul_factorial_pow ht r) r)) (Nat.cast_le.2 ?_)
+  exact (Nat.pow_le_pow_left (by gcongr) r).trans
+    (Nat.pow_le_pow_right (one_le_mul_pow_mul_factorial_pow ht R) hrR)
 
-/-- The exponential of `tProperExponent t r` is the product of the loss
-`(s * (r + 2) ^ 2) ^ r` of the quotients with `s = 2 * t * (r + 1) * r! ^ 2` and the loss
-`(3 * r! ^ 2) ^ r * r!` of `ConvexProgression.exists_tProperGAP_superset`. -/
-private lemma exp_tProperExponent (ht : 1 ≤ t) (r : ℕ) :
-    Real.exp (tProperExponent t r) =
-      (((2 * t * (r + 1) * r.factorial ^ 2 : ℕ) : ℝ) * (r + 2) ^ 2) ^ r *
-        ((3 * r.factorial ^ 2) ^ r * r.factorial : ℕ) := by
-  rw [tProperExponent, Real.exp_log (Nat.cast_pos.2 (tProperFactor_pos ht r))]
+lemma exp_tProperExponent (ht : 1 ≤ t) (r : ℕ) :
+    Real.exp (tProperExponent t r) = (t * (r + 2) ^ 5 * r.factorial ^ 4 : ℝ) ^ r := by
+  rw [tProperExponent, Real.exp_log
+    (Nat.cast_pos.2 (pow_pos (one_le_mul_pow_mul_factorial_pow ht r) r))]
   push_cast
-  ring
+  rfl
+
+/-- The loss `(s * (r + 2) ^ 2) ^ r` of the quotients with `s = 2 * t * (r + 1) * r! ^ 2` is at
+most `exp (tProperExponent t r)`. -/
+private lemma pow_le_exp_tProperExponent (ht : 1 ≤ t) (r : ℕ) :
+    (((2 * t * (r + 1) * r.factorial ^ 2 : ℕ) : ℝ) * (r + 2) ^ 2) ^ r ≤
+      Real.exp (tProperExponent t r) := by
+  rw [exp_tProperExponent ht]
+  refine pow_le_pow_left₀ (by positivity) ?_ r
+  have hf : (1 : ℝ) ≤ r.factorial ^ 2 := one_le_pow₀ (Nat.one_le_cast.2 r.factorial_pos)
+  push_cast
+  calc (2 * t * (r + 1) * r.factorial ^ 2 * (r + 2) ^ 2 : ℝ)
+    _ = t * (2 * (r + 1) * (r + 2) ^ 2) * (r.factorial ^ 2 * 1) := by ring
+    _ ≤ t * ((r + 2) ^ 3 * (r + 2) ^ 2) * (r.factorial ^ 2 * r.factorial ^ 2) := by
+      gcongr
+      nlinarith [(by positivity : (0 : ℝ) ≤ r ^ 3 + 6 * r ^ 2)]
+    _ = _ := by ring
+
+/-- The loss `(r * (r + 2) / 2 * r! ^ 2) ^ r` of `ConvexProgression.exists_tProperGAP_superset` in
+dimension `r ≤ R` and the loss of the quotients in dimension `R` are together at most
+`exp (tProperExponent t R)`. -/
+private lemma pow_mul_pow_le_exp_tProperExponent (ht : 1 ≤ t) {r R : ℕ} (hrR : r ≤ R) :
+    (r * (r + 2) / 2 * r.factorial ^ 2 : ℝ) ^ r *
+      (((2 * t * (R + 1) * R.factorial ^ 2 : ℕ) : ℝ) * (R + 2) ^ 2) ^ R ≤
+        Real.exp (tProperExponent t R) := by
+  rcases r.eq_zero_or_pos with rfl | hr
+  · simpa using pow_le_exp_tProperExponent ht R
+  have hR : (1 : ℝ) ≤ R := Nat.one_le_cast.2 (hr.trans_le hrR)
+  have hbase : (1 : ℝ) ≤ R * (R + 2) / 2 * R.factorial ^ 2 :=
+    one_le_mul_of_one_le_of_one_le (by nlinarith)
+      (one_le_pow₀ (Nat.one_le_cast.2 R.factorial_pos))
+  have hmono : (r * (r + 2) / 2 * r.factorial ^ 2 : ℝ) ^ r ≤
+      (R * (R + 2) / 2 * R.factorial ^ 2) ^ R :=
+    (pow_le_pow_left₀ (by positivity) (by gcongr) r).trans (pow_le_pow_right₀ hbase hrR)
+  grw [hmono]
+  rw [exp_tProperExponent ht, ← mul_pow]
+  refine pow_le_pow_left₀ (by positivity) ?_ R
+  push_cast
+  calc (R * (R + 2) / 2 * R.factorial ^ 2 * (2 * t * (R + 1) * R.factorial ^ 2 * (R + 2) ^ 2) : ℝ)
+    _ = t * (R * (R + 1) * (R + 2) ^ 3) * R.factorial ^ 4 := by ring
+    _ ≤ t * ((R + 2) * (R + 2) * (R + 2) ^ 3) * R.factorial ^ 4 := by gcongr <;> linarith
+    _ = _ := by ring
 
 variable {G : Type*} [AddCommGroup G] {N : ℕ}
 
@@ -200,11 +216,8 @@ private lemma exists_tProperGAP_superset_of_convexProgression [DecidableEq G] (h
       #Q.toFinset ≤
         Real.exp (tProperExponent t P.dim) * volume.real (P.body : Set (Fin P.dim → ℝ)) := by
   have hs := Nat.one_le_cast (α := ℝ).2 (one_le_two_mul_mul_factorial_sq ht P.dim)
-  have hF : (1 : ℝ) ≤ ((3 * P.dim.factorial ^ 2) ^ P.dim * P.dim.factorial : ℕ) :=
-    Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 (by simp [Nat.factorial_ne_zero]))
-  rw [exp_tProperExponent ht] at hN ⊢
   obtain ⟨P', hr', hK', hP', hPP', hvol⟩ := P.exists_tProper_superset hG hs hP
-    (lt_of_le_of_lt (by grw [← hF, mul_one]) hN)
+    (lt_of_le_of_lt (by gcongr; exact pow_le_exp_tProperExponent ht _) hN)
   have hs' : (2 * t * P'.dim * P'.dim.factorial ^ 2 : ℝ) ≤
       ((2 * t * (P.dim + 1) * P.dim.factorial ^ 2 : ℕ) : ℝ) := by
     exact_mod_cast (by gcongr; grind :
@@ -213,16 +226,9 @@ private lemma exists_tProperGAP_superset_of_convexProgression [DecidableEq G] (h
     (hP'.mono hK'.zero_mem (by positivity) hs')
   refine ⟨Q, hQ, fun x hx ↦ hP'Q x (hPP' x hx), hQdim.trans hr', ?_⟩
   grw [hQcard, hvol]
-  calc (3 * (P'.dim.factorial : ℝ) ^ 2) ^ P'.dim * P'.dim.factorial *
-        ((((2 * t * (P.dim + 1) * P.dim.factorial ^ 2 : ℕ) : ℝ) * (P.dim + 2) ^ 2) ^ P.dim *
-          volume.real (P.body : Set (Fin P.dim → ℝ)))
-      ≤ ((3 * P.dim.factorial ^ 2) ^ P.dim * P.dim.factorial : ℕ) *
-        ((((2 * t * (P.dim + 1) * P.dim.factorial ^ 2 : ℕ) : ℝ) * (P.dim + 2) ^ 2) ^ P.dim *
-          volume.real (P.body : Set (Fin P.dim → ℝ))) := by
-        gcongr
-        exact_mod_cast Nat.mul_le_mul (three_mul_factorial_sq_pow_le hr')
-          (Nat.factorial_le hr')
-    _ = _ := by ring
+  rw [← mul_assoc]
+  gcongr
+  exact pow_mul_pow_le_exp_tProperExponent ht hr'
 
 /-! ## The passage to a `t`-proper progression -/
 
