@@ -6,6 +6,7 @@ Authors: Gabriel Dahia
 module
 
 public import ChangFreimanRuzsa.GAP.Symmetric
+import ChangFreimanRuzsa.GAP.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import ChangFreimanRuzsa.BogolyubovRuzsa.Fourier
@@ -32,7 +33,7 @@ inside the box `freqBox q D` of half-width `q` in the first coordinate and `D` i
   Every combination with `|n i| ≤ 2 * L i` lies in half the box
   (`two_mul_abs_sum_zsmul_le`). This puts the progression in the Bohr set
   (`exists_intCast_eq_mul_of_mem_freqGAP`), and it makes the progression proper because the first
-  coordinate cannot wrap around modulo `q` (`proper_freqGAP`).
+  coordinate cannot wrap around modulo `q` (`isProper_freqGAP`).
 - The size of the progression follows from the bound on `∏ i, t i`
   (`one_le_prod_coeffBound_mul`).
 
@@ -303,13 +304,13 @@ variable {q k : ℕ} {r : Fin k → ZMod q} {D : ℕ} {v : Fin (k + 1) → Fin (
 /-- The symmetric progression in `ZMod q` whose steps are the first coordinates `v i 0` and whose
 coefficient bounds are `coeffBound t`. -/
 def freqGAP (q : ℕ) (v : Fin (k + 1) → Fin (k + 1) → ℤ) (t : Fin (k + 1) → ℝ) :
-    GAP (ZMod q) :=
+    GAP (Fin (k + 1)) (ZMod q) :=
   GAP.symmetric (fun i ↦ ((v i 0 : ℤ) : ZMod q)) (coeffBound t)
 
-lemma stepsHom_intCast_apply_zero (q : ℕ) (v : Fin (k + 1) → Fin (k + 1) → ℤ)
+lemma sum_zsmul_intCast_apply_zero (q : ℕ) (v : Fin (k + 1) → Fin (k + 1) → ℤ)
     (n : Fin (k + 1) → ℤ) :
-    GAP.stepsHom (fun i ↦ ((v i 0 : ℤ) : ZMod q)) n = (((∑ i, n i • v i) 0 : ℤ) : ZMod q) := by
-  simp [GAP.stepsHom_apply, Finset.sum_apply]
+    ∑ i, n i • ((v i 0 : ℤ) : ZMod q) = (((∑ i, n i • v i) 0 : ℤ) : ZMod q) := by
+  simp [Finset.sum_apply]
 
 /-- A vector of the frequency lattice in half the frequency box whose first coordinate is
 divisible by `q` is zero when `D ≤ q`. -/
@@ -329,24 +330,23 @@ lemma eq_zero_of_mem_freqLattice [NeZero q] (hDq : D ≤ q) {y : Fin (k + 1) →
 
 /-- The steps of `freqGAP q v t` admit no nonzero relation with coefficients in the doubled
 range. -/
-lemma apply_eq_zero_of_stepsHom_eq_zero [NeZero q] (hDq : D ≤ q) (hv : LinearIndependent ℤ v)
+lemma apply_eq_zero_of_sum_zsmul_eq_zero [NeZero q] (hDq : D ≤ q) (hv : LinearIndependent ℤ v)
     (hmem : ∀ i, v i ∈ freqLattice r) (ht : ∀ i, 0 < t i)
     (hshort : ∀ i, IsShort (freqBox q D) (t i) (v i)) (n : Fin (k + 1) → ℤ)
-    (hn : ∀ i, |n i| ≤ 2 * coeffBound t i)
-    (hzero : GAP.stepsHom (fun i ↦ ((v i 0 : ℤ) : ZMod q)) n = 0) (i : Fin (k + 1)) :
-    n i = 0 := by
+    (hn : ∀ i, |n i| ≤ 2 * coeffBound t i) (hzero : ∑ i, n i • ((v i 0 : ℤ) : ZMod q) = 0)
+    (i : Fin (k + 1)) : n i = 0 := by
   apply Fintype.linearIndependent_iff.mp hv n _ i
   refine eq_zero_of_mem_freqLattice hDq
     (AddSubgroup.sum_mem _ fun i _ ↦ AddSubgroup.zsmul_mem _ (hmem i) _)
     (two_mul_abs_sum_zsmul_le hshort ht hn) ?_
-  rwa [← stepsHom_intCast_apply_zero]
+  rwa [← sum_zsmul_intCast_apply_zero]
 
 /-- The progression `freqGAP q v t` is proper. -/
-lemma proper_freqGAP [NeZero q] (hDq : D ≤ q) (hv : LinearIndependent ℤ v)
+lemma isProper_freqGAP [NeZero q] (hDq : D ≤ q) (hv : LinearIndependent ℤ v)
     (hmem : ∀ i, v i ∈ freqLattice r) (ht : ∀ i, 0 < t i)
-    (hshort : ∀ i, IsShort (freqBox q D) (t i) (v i)) : (freqGAP q v t).Proper 1 := by
-  simpa [freqGAP] using GAP.proper_symmetric (t := 1) fun n hn ↦
-    apply_eq_zero_of_stepsHom_eq_zero hDq hv hmem ht hshort n (by simpa using hn)
+    (hshort : ∀ i, IsShort (freqBox q D) (t i) (v i)) : (freqGAP q v t).IsProper 1 := by
+  simpa [freqGAP] using GAP.isProper_symmetric (t := 1) fun n hn ↦
+    apply_eq_zero_of_sum_zsmul_eq_zero hDq hv hmem ht hshort n (by simpa using hn)
 
 /-- Every element `y` of `freqGAP q v t` satisfies `(a : ZMod q) = r j * y` for an integer `a`
 with `|a| ≤ D`. -/
@@ -357,25 +357,26 @@ lemma exists_intCast_eq_mul_of_mem_freqGAP [NeZero q] (hmem : ∀ i, v i ∈ fre
   obtain ⟨n, hn, rfl⟩ := GAP.mem_symmetric.1 hy
   refine ⟨(∑ i, n i • v i) j.succ, ?_, ?_⟩
   · rw [mem_freqLattice.mp (AddSubgroup.sum_mem _ fun i _ ↦ AddSubgroup.zsmul_mem _ (hmem i) _) j]
-    exact congr_arg _ (stepsHom_intCast_apply_zero q v n).symm
+    exact congr_arg _ (sum_zsmul_intCast_apply_zero q v n).symm
   · grind [two_mul_abs_sum_zsmul_le hshort ht (fun i ↦ (hn i).trans (by grind)) j.succ,
       freqBox_succ]
 
 end FrequencyGAP
 
 /-- For frequencies `r : Fin k → ZMod q` and a width `D` with `0 < D ≤ q`, there is a proper
-progression of dimension at most `k + 1` all of whose elements `y` satisfy `(a : ZMod q) = r j * y`
-for integers `a` with `|a| ≤ D`, and whose size is at least `q * ((D + 1) / q) ^ k` up to the
-factor `(4 * (k + 1)) ^ (2 * (k + 1))`. -/
+progression of dimension `k + 1` all of whose elements `y` satisfy `(a : ZMod q) = r j * y` for
+integers `a` with `|a| ≤ D`, and whose size is at least `q * ((D + 1) / q) ^ k` up to the factor
+`(4 * (k + 1)) ^ (2 * (k + 1))`. -/
 lemma exists_proper_gap_forall_exists_intCast_eq_mul {q k : ℕ} [NeZero q] (r : Fin k → ZMod q)
     {D : ℕ} (hD : 0 < D) (hDq : D ≤ q) :
-    ∃ Q : GAP (ZMod q), Q.Proper 1 ∧ Q.dim ≤ k + 1 ∧
+    ∃ Q : GAP (Fin (k + 1)) (ZMod q), Q.IsProper 1 ∧
       (∀ y ∈ Q, ∀ j, ∃ a : ℤ, (a : ZMod q) = r j * y ∧ |a| ≤ D) ∧
-      q * (D + 1 : ℝ) ^ k ≤ (4 * (k + 1 : ℝ)) ^ (2 * (k + 1)) * q ^ k * #Q.toFinset := by
+      q * (D + 1 : ℝ) ^ k ≤ (4 * (k + 1 : ℝ)) ^ (2 * (k + 1)) * q ^ k * #Q.pointFinset := by
   obtain ⟨v, t, hv, hmem, ht, hshort, hprod⟩ := exists_linearIndependent_isShort_freqLattice r hD
-  refine ⟨freqGAP q v t, proper_freqGAP hDq hv hmem ht hshort, GAP.dim_symmetric.le,
+  have hproper := isProper_freqGAP hDq hv hmem ht hshort
+  refine ⟨freqGAP q v t, hproper,
     fun y hy j ↦ exists_intCast_eq_mul_of_mem_freqGAP hmem ht hshort hy j, ?_⟩
-  rw [GAP.card_eq_size (proper_freqGAP hDq hv hmem ht hshort), freqGAP, GAP.size_symmetric]
+  rw [GAP.isProper_one_iff_card_eq_size.1 hproper, freqGAP, GAP.size_symmetric]
   push_cast
   calc (q : ℝ) * (D + 1 : ℝ) ^ k
       ≤ q * (D + 1 : ℝ) ^ k * ∏ i, (2 * coeffBound t i + 1 : ℝ) * (4 * (k + 1 : ℕ) * t i) :=
@@ -389,27 +390,27 @@ lemma exists_proper_gap_forall_exists_intCast_eq_mul {q k : ℕ} [NeZero q] (r :
     _ = _ := by ring
 
 /-- The Bohr set of chord width `ε` of a finite set `Δ` of characters of `ZMod q` contains a proper
-progression of dimension at most `Δ.card + 1` and density at least `(ε / (2 * π)) ^ Δ.card`, up to
-the factor `(4 * (Δ.card + 1)) ^ (2 * (Δ.card + 1))`.
+progression of dimension `Δ.card + 1` and density at least `(ε / (2 * π)) ^ Δ.card`, up to the
+factor `(4 * (Δ.card + 1)) ^ (2 * (Δ.card + 1))`.
 
 The hypothesis `2 * π ≤ ε * q` makes the Bohr set wider than one step of `ZMod q`. Without it the
 Bohr set can be `{0}`. -/
 lemma exists_proper_gap_chordSet {q : ℕ} [NeZero q] (Δ : Finset (AddChar (ZMod q) ℂ)) {ε : ℝ}
     (hεq : 2 * Real.pi ≤ ε * q) (hε : ε ≤ 1) :
-    ∃ Q : GAP (ZMod q), Q.Proper 1 ∧ Q.dim ≤ Δ.card + 1 ∧
-      (Q.toFinset : Set (ZMod q)) ⊆ {x | ∀ ψ ∈ Δ, ‖1 - ψ x‖ ≤ ε} ∧
+    ∃ Q : GAP (Fin (Δ.card + 1)) (ZMod q), Q.IsProper 1 ∧
+      (Q : Set (ZMod q)) ⊆ {x | ∀ ψ ∈ Δ, ‖1 - ψ x‖ ≤ ε} ∧
       (q : ℝ) * (ε / (2 * Real.pi)) ^ Δ.card ≤
-        (4 * ((Δ.card : ℝ) + 1)) ^ (2 * (Δ.card + 1)) * #Q.toFinset := by
+        (4 * ((Δ.card : ℝ) + 1)) ^ (2 * (Δ.card + 1)) * #Q.pointFinset := by
   have hq : (0 : ℝ) < q := by exact_mod_cast q.pos_of_neZero
   have hε0 : 0 < ε := by nlinarith [Real.pi_pos]
   choose r hr using fun i : Fin Δ.card ↦
     exists_frequency_chord_le ((Δ.equivFin.symm i : Δ) : AddChar (ZMod q) ℂ)
-  obtain ⟨Q, hproper, hdim, hchord, hsize⟩ := exists_proper_gap_forall_exists_intCast_eq_mul r
+  obtain ⟨Q, hproper, hchord, hsize⟩ := exists_proper_gap_forall_exists_intCast_eq_mul r
     (Nat.floor_pos.mpr ((one_le_div (by positivity)).mpr hεq))
     (Nat.floor_le_of_le (div_le_of_le_mul₀ (by positivity) hq.le (by nlinarith [Real.pi_gt_three])))
-  refine ⟨Q, hproper, hdim, ?_, ?_⟩
+  refine ⟨Q, hproper, ?_, ?_⟩
   · intro y hy ψ hψ
-    obtain ⟨a, ha, habs⟩ := hchord y (by simpa using hy) (Δ.equivFin ⟨ψ, hψ⟩)
+    obtain ⟨a, ha, habs⟩ := hchord y hy (Δ.equivFin ⟨ψ, hψ⟩)
     refine (by simpa using hr _ y a ha : ‖1 - ψ y‖ ≤ 2 * Real.pi * |(a : ℝ)| / q).trans ?_
     rw [div_le_iff₀ hq, ← le_div_iff₀' (by positivity)]
     exact (by exact_mod_cast habs : |(a : ℝ)| ≤ ⌊ε * q / (2 * Real.pi)⌋₊).trans
@@ -420,7 +421,7 @@ lemma exists_proper_gap_chordSet {q : ℕ} [NeZero q] (Δ : Finset (AddChar (ZMo
       _ ≤ q * (⌊ε * q / (2 * Real.pi)⌋₊ + 1 : ℝ) ^ Δ.card := by
           gcongr
           exact (Nat.lt_floor_add_one _).le
-      _ ≤ (4 * (Δ.card + 1 : ℝ)) ^ (2 * (Δ.card + 1)) * q ^ Δ.card * #Q.toFinset :=
+      _ ≤ (4 * (Δ.card + 1 : ℝ)) ^ (2 * (Δ.card + 1)) * q ^ Δ.card * #Q.pointFinset :=
           hsize
       _ = _ := by ring
 

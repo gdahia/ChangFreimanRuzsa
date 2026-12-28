@@ -149,17 +149,15 @@ private lemma log_containerExponent_add_two_le (hκ : 2 ≤ κ) :
   push_cast
   linarith [Real.log_two_lt_d9, Real.log_le_sub_one_of_pos (by linarith : 0 < 1 + Real.log κ)]
 
-/-- If `log (c + 2) ≤ 19 * ℓ` with `0 ≤ c` and `1 ≤ ℓ`, then `log (8 * (c + 2) ^ 3) ≤ 60 * ℓ`. -/
-private lemma log_eight_mul_add_two_pow_le {c ℓ : ℝ} (hc : 0 ≤ c) (hℓ : 1 ≤ ℓ)
-    (h : Real.log (c + 2) ≤ 19 * ℓ) : Real.log (8 * (c + 2) ^ 3) ≤ 60 * ℓ := by
-  rw [Real.log_mul (by norm_num) (by positivity), Real.log_pow, (by norm_num : (8 : ℝ) = 2 ^ 3),
-    Real.log_pow]
+/-- If `log (c + 2) ≤ 19 * ℓ` with `0 ≤ c` and `1 ≤ ℓ`, then `log (32 * (c + 2)) ≤ 23 * ℓ`. -/
+private lemma log_mul_add_two_le {c ℓ : ℝ} (hc : 0 ≤ c) (hℓ : 1 ≤ ℓ)
+    (h : Real.log (c + 2) ≤ 19 * ℓ) : Real.log (32 * (c + 2)) ≤ 23 * ℓ := by
+  rw [Real.log_mul (by norm_num) (by positivity), (by norm_num : (32 : ℝ) = 2 ^ 5), Real.log_pow]
   push_cast
   linarith [Real.log_two_lt_d9]
 
-private lemma log_eight_mul_add_two_pow_nonneg {c : ℝ} (hc : 0 ≤ c) :
-    0 ≤ Real.log (8 * (c + 2) ^ 3) :=
-  Real.log_nonneg (one_le_mul_of_one_le_of_one_le (by norm_num) (one_le_pow₀ (by linarith)))
+private lemma log_mul_add_two_nonneg {c : ℝ} (hc : 0 ≤ c) : 0 ≤ Real.log (32 * (c + 2)) :=
+  Real.log_nonneg (by linarith)
 
 /-- `κ ^ 2 * (1 + log κ) ^ 2 ≤ κ ^ 2 * (1 + log κ) ^ 3` and `1 ≤ κ ^ 2 * (1 + log κ) ^ 3`. -/
 private lemma sq_mul_one_add_log_sq_le (hκ : 2 ≤ κ) :
@@ -176,8 +174,8 @@ lemma freimanDimExponent_le (hκ : 2 ≤ κ) :
   have hc := (sq_nonneg κ).trans (sq_le_containerExponent (by linarith))
   obtain ⟨h₂, h₃⟩ := sq_mul_one_add_log_sq_le hκ
   unfold freimanDimExponent
-  nlinarith [mul_le_mul (containerExponent_le_log hκ) (log_eight_mul_add_two_pow_le hc
-    (by linarith) (log_containerExponent_add_two_le hκ)) (log_eight_mul_add_two_pow_nonneg hc)
+  nlinarith [mul_le_mul (containerExponent_le_log hκ) (log_mul_add_two_le hc
+    (by linarith) (log_containerExponent_add_two_le hκ)) (log_mul_add_two_nonneg hc)
     (by positivity), containerExponent_le_log hκ]
 
 /-- `intFreimanDimExponent κ` is at most `16 * 10 ^ 10 * κ ^ 2 * (1 + log κ) ^ 3`. -/
@@ -195,9 +193,9 @@ lemma intFreimanDimExponent_le (hκ : 2 ≤ κ) :
     nlinarith [(by positivity : (0 : ℝ) ≤ κ ^ 2 * (1 + Real.log κ) ^ 2)]
   obtain ⟨h₂, h₃⟩ := sq_mul_one_add_log_sq_le hκ
   unfold intFreimanDimExponent
-  nlinarith [mul_le_mul hcl (log_eight_mul_add_two_pow_le (ℓ := 1.7 * (1 + Real.log κ)) hc
+  nlinarith [mul_le_mul hcl (log_mul_add_two_le (ℓ := 1.7 * (1 + Real.log κ)) hc
     (by linarith) ((log_containerExponent_add_two_le hκ').trans (by linarith)))
-    (log_eight_mul_add_two_pow_nonneg hc) (by positivity)]
+    (log_mul_add_two_nonneg hc) (by positivity)]
 
 /-- `tProperExponent t R ≤ 2 * κ * log t + 20 * κ ^ 2 * (1 + log κ)` for `1 ≤ t`, `2 ≤ κ` and
 `R + 1 ≤ 2 * κ`. The factorials are bounded by `R ! ≤ R ^ R ≤ (2 * κ) ^ R`. -/

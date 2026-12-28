@@ -6,7 +6,7 @@ Authors: Gabriel Dahia
 module
 
 public import APAP.Prereqs.Chang
-public import ChangFreimanRuzsa.GAP.Basic
+public import AddCombi.GAP.Basic
 public import Mathlib.Combinatorics.Additive.FreimanHom
 import ChangFreimanRuzsa.BogolyubovRuzsa.BohrSet
 import ChangFreimanRuzsa.BogolyubovRuzsa.Fourier
@@ -28,7 +28,7 @@ to `#X`, are bounded in terms of `κ` alone. The proof follows Chang's argument.
    characters whose size is bounded in terms of `κ` and whose Bohr set lies in
    `Y + Y - (Y + Y)`.
 3. (`exists_proper_gap_chordSet_card_le`) The Bohr set of `Δ` contains a proper progression `Q`
-   of dimension `d = #Δ + 1` with `m ≤ (8 * d) ^ (3 * d) * #Q.toFinset` (`bohrLoss`).
+   of dimension `d = #Δ + 1` with `m ≤ (8 * d) ^ (3 * d) * #Q.pointFinset` (`bohrLoss`).
 4. (`exists_proper_gap_subset_add_sub_add_of_isAddFreimanIso`) The Freiman isomorphism carries
    `Q` to a proper progression `Q₁` of `ZMod q` in `X₁ + X₁ - (X₁ + X₁)` with the same dimension
    and cardinality.
@@ -39,7 +39,7 @@ contain a Bohr progression.
 ## Main definitions
 
 * `deltaBound κ`, `bohrGAPDim κ` and `bohrLoss d`: the bounds on the size of `Δ`, on the dimension
-  of `Q` and on the loss `m / #Q.toFinset`.
+  of `Q` and on the loss `m / #Q.pointFinset`.
 
 ## Main statements
 
@@ -72,7 +72,7 @@ def deltaBound (κ : ℝ) : ℕ :=
 def bohrGAPDim (κ : ℝ) : ℕ := deltaBound κ + 1
 
 /-- The factor `(8 * d) ^ (3 * d)` lost when passing from `ZMod m` to a Bohr progression of
-dimension at most `d`: the progression `Q` satisfies `m ≤ (8 * d) ^ (3 * d) * #Q.toFinset`. -/
+dimension at most `d`: the progression `Q` satisfies `m ≤ (8 * d) ^ (3 * d) * #Q.pointFinset`. -/
 def bohrLoss (d : ℕ) : ℝ := (8 * d) ^ (3 * d)
 
 lemma bohrLoss_pos {d : ℕ} (hd : 1 ≤ d) : 0 < bohrLoss d :=
@@ -164,13 +164,13 @@ private lemma pow_mul_pow_le (k : ℕ) :
     ring
 
 /-- The Bohr set `{x | ∀ ψ ∈ Δ, ‖1 - ψ x‖ ≤ (4 * (#Δ + 1))⁻¹}` in `ZMod m` contains a proper
-progression `Q` of dimension at most `d` with `m ≤ bohrLoss d * #Q.toFinset`, provided `#Δ < d` and
-`32 * d ≤ m`. -/
+progression `Q` of dimension `#Δ + 1` with `m ≤ bohrLoss d * #Q.pointFinset`, provided `#Δ < d`
+and `32 * d ≤ m`. -/
 lemma exists_proper_gap_chordSet_card_le {m d : ℕ} [NeZero m] (Δ : Finset (AddChar (ZMod m) ℂ))
     (hΔ : #Δ + 1 ≤ d) (hm : 32 * (d : ℝ) ≤ m) :
-    ∃ Q : GAP (ZMod m), Q.Proper 1 ∧ Q.dim ≤ d ∧
-      (Q.toFinset : Set (ZMod m)) ⊆ {x | ∀ ψ ∈ Δ, ‖1 - ψ x‖ ≤ ((4 : ℝ) * (#Δ + 1))⁻¹} ∧
-      m ≤ bohrLoss d * #Q.toFinset := by
+    ∃ Q : GAP (Fin (#Δ + 1)) (ZMod m), Q.IsProper 1 ∧
+      (Q : Set (ZMod m)) ⊆ {x | ∀ ψ ∈ Δ, ‖1 - ψ x‖ ≤ ((4 : ℝ) * (#Δ + 1))⁻¹} ∧
+      m ≤ bohrLoss d * #Q.pointFinset := by
   have hΔR : (#Δ : ℝ) + 1 ≤ d := by exact_mod_cast hΔ
   have hε : 2 * Real.pi ≤ ((4 : ℝ) * (#Δ + 1))⁻¹ * m := by
     rw [inv_mul_eq_div, le_div_iff₀ (by positivity)]
@@ -178,9 +178,9 @@ lemma exists_proper_gap_chordSet_card_le {m d : ℕ} [NeZero m] (Δ : Finset (Ad
   have hε' : ((4 : ℝ) * (#Δ + 1))⁻¹ / (2 * Real.pi) = (8 * Real.pi * (#Δ + 1))⁻¹ := by
     rw [div_eq_mul_inv, ← mul_inv]
     ring
-  obtain ⟨Q, hQ, hdim, hsub, hcard⟩ :=
+  obtain ⟨Q, hQ, hsub, hcard⟩ :=
     exists_proper_gap_chordSet Δ hε (inv_le_one_of_one_le₀ (by linarith))
-  refine ⟨Q, hQ, hdim.trans hΔ, hsub, ?_⟩
+  refine ⟨Q, hQ, hsub, ?_⟩
   rw [hε', inv_pow, ← div_eq_mul_inv, div_le_iff₀ (by positivity)] at hcard
   refine hcard.trans ?_
   rw [mul_right_comm, bohrLoss]
@@ -191,30 +191,28 @@ lemma exists_proper_gap_chordSet_card_le {m d : ℕ} [NeZero m] (Δ : Finset (Ad
 /-- Let `q` be prime and let `X : Finset (ZMod q)` satisfy `#(X + X) ≤ κ * #X` and
 `256 * d ≤ #X`, where `d` is `bohrGAPDim κ`. Then `X` has a subset `X₁` with `#X ≤ 8 * #X₁`, and
 `X + X - (X + X)` contains a proper progression `Q₁` of dimension at most `d` with
-`#X ≤ 8 * bohrLoss d * #Q₁.toFinset`. -/
+`#X ≤ 8 * bohrLoss d * #Q₁.pointFinset`. -/
 lemma exists_proper_gap_zmod_subset_add_sub_add_card_le {q : ℕ} {κ : ℝ} (X : Finset (ZMod q))
     (hq : Nat.Prime q) (hκ : 2 ≤ κ)
     (hXX : (X + X).card ≤ κ * X.card)
     (hXlower : 256 * (bohrGAPDim κ : ℝ) ≤ X.card) :
-    ∃ (X₁ : Finset (ZMod q)) (Q₁ : GAP (ZMod q)),
-      X₁ ⊆ X ∧ X.card ≤ 8 * X₁.card ∧ Q₁.Proper 1 ∧
-        (Q₁.dim : ℝ) ≤ bohrGAPDim κ ∧
-        Q₁.toFinset ⊆ (X + X) - (X + X) ∧
-        X.card ≤ 8 * bohrLoss (bohrGAPDim κ) * Q₁.toFinset.card := by
+    ∃ (X₁ : Finset (ZMod q)) (r : ℕ) (Q₁ : GAP (Fin r) (ZMod q)),
+      X₁ ⊆ X ∧ X.card ≤ 8 * X₁.card ∧ Q₁.IsProper 1 ∧ r ≤ bohrGAPDim κ ∧
+        Q₁.pointFinset ⊆ (X + X) - (X + X) ∧
+        X.card ≤ 8 * bohrLoss (bohrGAPDim κ) * Q₁.pointFinset.card := by
   have hX : X.Nonempty := nonempty_of_mul_bohrGAPDim_le hXlower
   obtain ⟨m, X₁, φ, hm, hX₁X, hX₁, hφ, hXm, hmY, hYY⟩ :=
     exists_subset_isAddFreimanIso_eight_card_le hq (by linarith) hX hXX
   have : NeZero m := ⟨hm.ne'⟩
   obtain ⟨Δ, hΔ, hchord⟩ := exists_card_le_deltaBound_chordSet_subset hκ
     ((card_pos.1 (by grind [hX.card_pos])).image φ) hmY hYY
-  obtain ⟨Q, hQ, hQdim, hQsub, hQcard⟩ := exists_proper_gap_chordSet_card_le Δ
+  obtain ⟨Q, hQ, hQsub, hQcard⟩ := exists_proper_gap_chordSet_card_le Δ
     (d := bohrGAPDim κ) (Nat.add_le_add_right hΔ 1)
     (by linarith)
-  obtain ⟨Q₁, hQ₁, hQ₁dim, hQ₁card, hQ₁sub⟩ :=
+  obtain ⟨Q₁, hQ₁, hQ₁card, hQ₁sub⟩ :=
     exists_proper_gap_subset_add_sub_add_of_isAddFreimanIso hφ hQ
-      (coe_subset.1 (hQsub.trans hchord))
-  refine ⟨X₁, Q₁, hX₁X, hX₁, hQ₁, by exact_mod_cast hQ₁dim.trans hQdim,
-    hQ₁sub.trans (by gcongr), ?_⟩
+      (coe_subset.1 (by simpa using hQsub.trans hchord))
+  refine ⟨X₁, _, Q₁, hX₁X, hX₁, hQ₁, Nat.add_le_add_right hΔ 1, hQ₁sub.trans (by gcongr), ?_⟩
   rw [hQ₁card]
   linarith
 

@@ -59,10 +59,11 @@ sources:
       progression becomes a box of integer points and a homomorphism to the group. The body is
       divided by short relations, as in (4.11), until the homomorphism is injective on its
       dilate by 2. A central section by the span of a Freiman model of X, in place of the
-      bound (4.15), reduces the dimension to the Freiman dimension of X. A second division
-      makes the homomorphism injective on a larger dilate, as in (4.21), and a discrete form
-      of John's theorem, by induction on the dimension through shortest vectors, gives the
-      t-proper progression in place of the successive minima of (4.23). The
+      bound (4.15), reduces the dimension to the Freiman dimension of X. A second division makes the
+      homomorphism injective on a larger dilate, as in (4.21), and a discrete form of John's
+      theorem, by induction on the dimension through shortest vectors, gives the t-proper
+      progression in place of the successive minima of (4.23). The number of lattice points of the
+      body takes the place of its volume throughout. The
       constants are explicit; see fidelity.divergences.
     license: "unknown"
     author_endorsement: "not-contacted"
@@ -89,13 +90,12 @@ sources:
     relationship: "adapts"
     note: >-
       Lecture notes on Section 4 of Chang's paper, after Bilu. The t-proper progression of a
-      symmetric convex body follows Lemma 1.5, with a Mahler basis from the successive minima
-      and the volume of cross-polytopes. The division of a body by a short relation follows
-      Lemma 2.2, with the factor (m + 1)^2 in place of m + 1 in the volume of the projection.
-      The lattice of integer points of a subspace spanned by integer points, and the coordinates
-      in which it is the standard lattice, follow the proof of Theorem 3.2 in Section 3. The
-      volume of the central section is bounded by counting integer points, in place of the
-      rounding of the body and Lemma 3.4.
+      symmetric convex body has the form of Lemma 1.5, with a discrete form of John's theorem in
+      place of a Mahler basis and of the volume of cross-polytopes. The division of a body by a
+      short relation follows Lemma 2.2, with the number of lattice points of a dilate of the body in
+      place of the volume of its projection. The reduction to the Freiman dimension follows Section
+      3 with the lattice spanned by the differences of the lattice points that give X, and counts
+      lattice points in place of the rounding of the body and Lemma 3.4.
     license: "unknown"
     author_endorsement: "not-contacted"
 
@@ -105,9 +105,14 @@ related_formalizations:
     note: >-
       The statements use pointwise sums of finite sets and ZMod q from Mathlib. The proofs
       use its Freiman isomorphisms, the Plünnecke-Ruzsa inequality, Ruzsa's covering lemma,
-      the Fourier transform on finite abelian groups, Z-lattices, Smith normal form, the
-      Lebesgue measure and Fubini's theorem.
+      the Fourier transform on finite abelian groups, Z-lattices and Minkowski's first theorem.
       Mathlib has no generalized arithmetic progressions and no form of Chang's theorem.
+  - id: "https://github.com/leanprover-community/add-combi"
+    relationship: "builds-on"
+    note: >-
+      A Lake dependency and the source of the generalized arithmetic progressions GAP, of the
+      convex progressions ConvexProgression and of their t-properness. Challenge.lean repeats these
+      definitions.
   - id: "https://github.com/gdahia/SumOfSetsInSeveralDimensions"
     relationship: "builds-on"
     note: >-
@@ -144,7 +149,7 @@ automation:
     - method: "agent"
       models: ["Claude Opus 5.5", "Claude Opus 5.6"]
       framework: "Claude Code"
-      tool_setup: "Lean 4, Mathlib, shell, the sources of DenseSetsWithoutLargeSumsets, APAP and Tau Ceti."
+      tool_setup: "Lean 4, Mathlib, shell, the sources of DenseSetsWithoutLargeSumsets, APAP, AddCombi and Tau Ceti."
       cost:
         wall_time: "not tracked"
         spend_usd: "not tracked"
@@ -186,10 +191,12 @@ automation:
         the design that the maintainer chose, with a coercion of progressions to finsets and
         constructions stated through their finsets of points. Later, one instruction asked the
         agent to make the progressions and convex progressions match those of the latest
-        development of AddCombi by the maintainer. Finally, one instruction asked the agent to
-        bump APAP and to use the progressions and convex progressions of AddCombi, in separate
-        commits, and the maintainer chose to drop Tau Ceti, which did not build with the Mathlib
-        version that AddCombi needs.
+        development of AddCombi by the maintainer. Finally, one instruction asked the agent to bump
+        APAP and to use the progressions and convex progressions of AddCombi, in separate commits.
+        The maintainer chose to drop Tau Ceti, which did not build with the Mathlib version that
+        AddCombi needs, asked the agent to work as if it started from scratch with the new
+        definitions, and asked it to state the geometry of numbers with the definitions of AddCombi
+        where those of Tau Ceti do not fit.
   spend_usd: "not tracked"
   notes: >-
     An AI agent directed by Gabriel Dahia ported the copied modules, rewrote the Bohr step
@@ -261,8 +268,14 @@ automation:
     Challenge.lean. In the latest task, the agent bumped Lean, Mathlib and APAP and removed the
     dependency on Tau Ceti: it proved Minkowski's second theorem for a Euclidean norm from the
     first theorem in Mathlib, and replaced the successive minima of a convex body by a discrete
-    form of John's theorem that it proved by induction on the dimension. Every proof is checked
-    by Lean.
+    form of John's theorem that it proved by induction on the dimension. It then replaced the
+    definitions of convex progressions and of progressions by those of AddCombi, now a direct
+    dependency, whose progressions are indexed by a finite type and whose convex progressions have a
+    lattice in a real vector space. It rewrote the properization for these definitions: the
+    quotients by short relations, the reduction to the Freiman dimension and the t-proper
+    progression are now statements on convex progressions that count lattice points and use no
+    volumes. In Challenge.lean it stated the theorems with the set of points of a progression. Every
+    proof is checked by Lean.
 
 fidelity:
   divergences: >-
@@ -316,19 +329,21 @@ fidelity:
     the Bohr set comes from Minkowski's second theorem in place of Theorem 8.7 of Nathanson. For
     |X| < 256 bohrGAPDim kappa the progression is {0}.
 
-    A convex progression is a structure ConvexProgression with a dimension d, an origin x_0, a
-    homomorphism phi from Fin d -> Z to the group and a convex body K in Fin d -> R; its points
-    are x_0 + phi v for the lattice points v of K, and P.toFinset is the finset of these points.
-    It is t-proper, P.Proper t, if phi is injective on the lattice points of t K. A progression
-    is a structure GAP extending ConvexProgression with steps s_i and bounds b_i for i : Fin d,
-    where phi v = sum_i v_i s_i and K is the box 0 <= x <= b. Its points are
-    x_0 + sum_i w_i s_i with 0 <= w_i <= b_i. These are the points x_0 + sum_i w_i s_i with
+    A convex progression is a structure ConvexProgression with a lattice M in a topological vector
+    space, an origin x_0, a homomorphism phi from M to the group and a compact convex set K
+    containing 0; its points are x_0 + phi v for the v in M that lie in K. It is t-proper,
+    P.IsProper t, if phi is injective on the points of M in t K. A progression is a structure GAP
+    with an origin x_0, steps s_i and bounds b_i for i in a finite type, Fin d in the statements,
+    and its dimension is d. It has the convex progression with M = Z^d in R^d, phi v = sum_i v_i s_i
+    and K the box 0 <= x <= b, from which its points and its t-properness are defined. Its points
+    are x_0 + sum_i w_i s_i with 0 <= w_i <= b_i, and P.pointFinset is the finset of these points.
+    These are the points x_0 + sum_i w_i s_i with
     0 <= w_i < l_i of (1.1) of Chang, with lengths l_i = b_i + 1, which may equal 1. Proper
-    progressions are those with P.Proper 1, whose points are distinct. Chang calls a progression
-    proper if |P| is the product of the lengths, which is P.Proper 1 by
-    GAP.proper_one_iff_card_eq_size. The multiple t P multiplies the origin and the bounds by t,
-    so its points are the sums of t points of P, and P.Proper t holds if and only if t P is
-    proper, by GAP.proper_nsmul_iff: the points t x_0 + sum_i w_i s_i with
+    progressions are those with P.IsProper 1, whose points are distinct. Chang calls a progression
+    proper if |P| is the product of the lengths, which is P.IsProper 1 by
+    GAP.isProper_one_iff_card_eq_size. The multiple t P multiplies the origin and the bounds by t,
+    so its points are the sums of t points of P, and P.IsProper t holds if and only if t P is
+    proper, by GAP.isProper_nsmul_iff: the points t x_0 + sum_i w_i s_i with
     0 <= w_i <= t (l_i - 1) are distinct. For t = 2 this says
     that P + P is proper, which is the condition F_2 of Bilu and the 2-proper progression of Tao
     and Vu. The t-proper progression of Green and Tao, Definition 1.1, asks the same for
@@ -480,13 +495,13 @@ alignment:
       status: "proved"
       note: "Through Minkowski's second theorem; ZMod q need not have q prime."
     - source: "Chang, Lemma 1.2"
-      lean: "GAP.proper_freimanImage"
+      lean: "GAP.isProper_freimanImage"
       module: "ChangFreimanRuzsa.GAP.FreimanHom"
       status: "proved"
       note: >-
         For Freiman 2-isomorphisms f on a proper progression P. The image is the progression
         GAP.freimanImage f P, whose points are the images of those of P by
-        GAP.toFinset_freimanImage. The transport of (1.22), from
+        GAP.pointFinset_freimanImage. The transport of (1.22), from
         2B - 2B to 2A - 2A along a Freiman 8-isomorphism, is
         exists_proper_gap_subset_add_sub_add_of_isAddFreimanIso.
     - source: "Chang, Section 2"
@@ -504,27 +519,30 @@ alignment:
         In an abelian group whose nonzero elements have order at least N, through convex bodies
         as in Green's notes. The dimension is at most the Freiman dimension, in place of
         [alpha - 1], and the size of the progression containing X grows by the factor
-        exp (tProperExponent t (freimanDim X)) (8 (d + 2)^3)^d, where d is the dimension of the
+        exp (tProperExponent t (freimanDim X)) (32 (d + 2))^d, where d is the dimension of the
         progression from Section 2.
     - source: "Green, Progressions and convex geometry, Lemma 1.5"
-      lean: "ConvexProgression.exists_tProperGAP_superset"
-      module: "ChangFreimanRuzsa.Properization.BodyProgression"
+      lean: "ConvexProgression.exists_isProper_gap_superset"
+      module: "ChangFreimanRuzsa.ConvexProgression.ProperGAP"
       status: "proved"
       note: >-
-        A t-proper progression of dimension at most r with at most
-        (r (r + 2) / 2 r!^2)^r vol K points,
-        containing a (2 t r r!^2)-proper convex progression of dimension r whose body K is a
-        full symmetric body.
+        A t-proper progression of dimension r that contains a (2 t r r!^2)-proper convex progression
+        with balanced body K on a lattice of rank r. Its size is at most the number of lattice
+        points of r r!^2 K, in place of a multiple of the volume of K.
     - source: "Green, Progressions and convex geometry, Lemma 2.2"
-      lean: "ChangFreimanRuzsa.exists_quotient_of_not_injOn"
-      module: "ChangFreimanRuzsa.Properization.RelationQuotient"
+      lean: "ConvexProgression.exists_isProper_superset"
+      module: "ChangFreimanRuzsa.ConvexProgression.Quotient"
       status: "proved"
-      note: "With the factor (m + 1)^2 in place of m + 1 in the volume bound."
+      note: >-
+        The iterated form: an s-proper convex progression on a lattice of rank at most r that
+        contains a given one on a lattice of rank r with balanced body. The number of lattice points
+        of the body grows by at most the factor (2 (r + 2) s)^r, in place of a volume bound for each
+        division.
     - source: "Chang, Section 1, definition of a proper progression"
-      lean: "GAP.proper_one_iff_card_eq_size"
+      lean: "GAP.isProper_one_iff_card_eq_size"
       module: "ChangFreimanRuzsa.GAP.Basic"
       status: "proved"
-      note: "Chang's |P| = l(P) is equivalent to P.Proper 1, the distinctness of the points."
+      note: "Chang's |P| = l(P) is equivalent to P.IsProper 1, the distinctness of the points."
 
 acknowledgements: >-
   Lean 4 and Mathlib; the APAP project of Yaël Dillies and Bhavik Mehta; the Palomar

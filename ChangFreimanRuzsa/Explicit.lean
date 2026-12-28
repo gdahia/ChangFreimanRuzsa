@@ -5,10 +5,11 @@ Authors: Gabriel Dahia
 -/
 module
 
-public import ChangFreimanRuzsa.GAP.Basic
+public import AddCombi.GAP.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import SumOfSetsInSeveralDimensions.FreimanDimension
 import ChangFreimanRuzsa.ExponentBounds
+import ChangFreimanRuzsa.GAP.Basic
 import SumOfSetsInSeveralDimensions.FreimanDimensionSumsetBounds
 
 /-!
@@ -57,20 +58,15 @@ open scoped Pointwise
 
 namespace ChangFreimanRuzsa
 
-/-- The progression `{0}` of dimension `0` is proper and lies in `2 • X - 2 • X` for a nonempty
-`X`. -/
-private lemma exists_proper_gap_subset_nsmul_sub_nsmul_dim_eq_zero {G : Type*} [AddCommGroup G]
+/-- The progression `{0}` without steps is proper and lies in `2 • X - 2 • X` for a nonempty `X`. -/
+private lemma exists_proper_gap_fin_zero_subset_nsmul_sub_nsmul {G : Type*} [AddCommGroup G]
     [DecidableEq G] {X : Finset G} (hX : X.Nonempty) :
-    ∃ Q : GAP G, Q.Proper 1 ∧ Q.toFinset ⊆ 2 • X - 2 • X ∧ Q.dim = 0 ∧ #Q.toFinset = 1 := by
-  have hQ : ({ dim := 0, origin := 0, step := Fin.elim0, bound := Fin.elim0 } : GAP G).toFinset =
-      {0} := by
+    ∃ Q : GAP (Fin 0) G, Q.IsProper 1 ∧ Q.pointFinset ⊆ 2 • X - 2 • X ∧ #Q.pointFinset = 1 := by
+  have hQ : (⟨0, Fin.elim0, Fin.elim0⟩ : GAP (Fin 0) G).pointFinset = {0} := by
     ext x
-    rw [ConvexProgression.mem_toFinset, GAP.mem_toConvexProgression, GAP.mem_iff_exists_eval]
-    simp [GAP.eval, eq_comm]
-  refine ⟨{ dim := 0, origin := 0, step := Fin.elim0, bound := Fin.elim0 }, ?_, ?_, rfl,
-    by simp [hQ]⟩
-  · intro c _ c' _ _
-    exact Subsingleton.elim c c'
+    simp [GAP.mem_iff_exists_point, GAP.point, eq_comm]
+  refine ⟨⟨0, Fin.elim0, Fin.elim0⟩, GAP.isProper_one_iff_card_eq_size.2 ?_, ?_, by simp [hQ]⟩
+  · simp [hQ, GAP.size]
   · rw [hQ, singleton_subset_iff]
     exact hX.nsmul.zero_mem_sub
 
@@ -79,21 +75,21 @@ conclusion of `exists_proper_gap_int_subset_add_sub_add_card_le` whenever
 `256 * bohrGAPDim κ ≤ #X`. Smaller sets take the progression `{0}`. -/
 private lemma exists_proper_gap_subset_nsmul_sub_nsmul_of_bohr {G : Type*} [AddCommGroup G]
     [DecidableEq G] {κ : ℝ} {X : Finset G} (hX : X.Nonempty) (hκ : 2 ≤ κ)
-    (h : 256 * (bohrGAPDim κ : ℝ) ≤ #X → ∃ (X₁ : Finset G) (Q : GAP G), X₁ ⊆ X ∧ #X ≤ 8 * #X₁ ∧
-      Q.Proper 1 ∧ (Q.dim : ℝ) ≤ bohrGAPDim κ ∧ Q.toFinset ⊆ X + X - (X + X) ∧
-        #X ≤ 8 * bohrLoss (bohrGAPDim κ) * #Q.toFinset) :
-    ∃ Q : GAP G, Q.Proper 1 ∧ Q.toFinset ⊆ 2 • X - 2 • X ∧
-      Q.dim ≤ 3 * 10 ^ 5 * κ * (1 + Real.log κ) ∧
-      #X ≤ Real.exp (2 * 10 ^ 7 * κ * (1 + Real.log κ) ^ 2) * #Q.toFinset := by
+    (h : 256 * (bohrGAPDim κ : ℝ) ≤ #X → ∃ (X₁ : Finset G) (r : ℕ) (Q : GAP (Fin r) G),
+      X₁ ⊆ X ∧ #X ≤ 8 * #X₁ ∧ Q.IsProper 1 ∧ r ≤ bohrGAPDim κ ∧ Q.pointFinset ⊆ X + X - (X + X) ∧
+        #X ≤ 8 * bohrLoss (bohrGAPDim κ) * #Q.pointFinset) :
+    ∃ (d : ℕ) (Q : GAP (Fin d) G), Q.IsProper 1 ∧ Q.pointFinset ⊆ 2 • X - 2 • X ∧
+      d ≤ 3 * 10 ^ 5 * κ * (1 + Real.log κ) ∧
+      #X ≤ Real.exp (2 * 10 ^ 7 * κ * (1 + Real.log κ) ^ 2) * #Q.pointFinset := by
   have hL := Real.log_nonneg (by linarith : (1 : ℝ) ≤ κ)
   by_cases hXlower : 256 * (bohrGAPDim κ : ℝ) ≤ #X
-  · obtain ⟨-, Q, -, -, hQ, hdim, hsub, hcard⟩ := h hXlower
-    refine ⟨Q, hQ, by rwa [two_nsmul], ?_, hcard.trans ?_⟩
-    · nlinarith [bohrGAPDim_le hκ]
+  · obtain ⟨-, r, Q, -, -, hQ, hr, hsub, hcard⟩ := h hXlower
+    refine ⟨r, Q, hQ, by rwa [two_nsmul], ?_, hcard.trans ?_⟩
+    · nlinarith [bohrGAPDim_le hκ, Nat.cast_le (α := ℝ).2 hr]
     · grw [mul_bohrLoss_bohrGAPDim_le hκ]
-  · obtain ⟨Q, hQ, hsub, hdim, hcard⟩ := exists_proper_gap_subset_nsmul_sub_nsmul_dim_eq_zero hX
-    refine ⟨Q, hQ, hsub, ?_, ?_⟩
-    · rw [hdim, Nat.cast_zero]
+  · obtain ⟨Q, hQ, hsub, hcard⟩ := exists_proper_gap_fin_zero_subset_nsmul_sub_nsmul hX
+    refine ⟨0, Q, hQ, hsub, ?_, ?_⟩
+    · rw [Nat.cast_zero]
       positivity
     · rw [hcard, Nat.cast_one, mul_one]
       linarith [thirty_two_mul_le_bohrLoss (one_le_bohrGAPDim κ), mul_bohrLoss_bohrGAPDim_le hκ]
@@ -102,25 +98,25 @@ private lemma exists_proper_gap_subset_nsmul_sub_nsmul_of_bohr {G : Type*} [AddC
 set `X` of integers satisfies `#(X + X) ≤ κ * #X`, where `2 ≤ κ`, then `2 • X - 2 • X` contains a
 proper generalized arithmetic progression `Q` of dimension at most
 `3 * 10 ^ 5 * κ * (1 + log κ)` with
-`#X ≤ exp (2 * 10 ^ 7 * κ * (1 + log κ) ^ 2) * #Q.toFinset`. -/
+`#X ≤ exp (2 * 10 ^ 7 * κ * (1 + log κ) ^ 2) * #Q.pointFinset`. -/
 theorem exists_proper_gap_subset_nsmul_sub_nsmul_dim_le_card_le {κ : ℝ} (X : Finset ℤ)
     (hX : X.Nonempty) (hκ : 2 ≤ κ) (hXX : #(X + X) ≤ κ * #X) :
-    ∃ Q : GAP ℤ, Q.Proper 1 ∧ Q.toFinset ⊆ 2 • X - 2 • X ∧
-      Q.dim ≤ 3 * 10 ^ 5 * κ * (1 + Real.log κ) ∧
-      #X ≤ Real.exp (2 * 10 ^ 7 * κ * (1 + Real.log κ) ^ 2) * #Q.toFinset :=
+    ∃ (d : ℕ) (Q : GAP (Fin d) ℤ), Q.IsProper 1 ∧ Q.pointFinset ⊆ 2 • X - 2 • X ∧
+      d ≤ 3 * 10 ^ 5 * κ * (1 + Real.log κ) ∧
+      #X ≤ Real.exp (2 * 10 ^ 7 * κ * (1 + Real.log κ) ^ 2) * #Q.pointFinset :=
   exists_proper_gap_subset_nsmul_sub_nsmul_of_bohr hX hκ
     (exists_proper_gap_int_subset_add_sub_add_card_le X hκ hXX)
 
 /-- **Bogolyubov–Ruzsa lemma** in `ZMod q` for a prime `q`, with the bounds of Chang. If a nonempty
 set `X` satisfies `#(X + X) ≤ κ * #X`, where `2 ≤ κ`, then `2 • X - 2 • X` contains a proper
 generalized arithmetic progression `Q` of dimension at most `3 * 10 ^ 5 * κ * (1 + log κ)` with
-`#X ≤ exp (2 * 10 ^ 7 * κ * (1 + log κ) ^ 2) * #Q.toFinset`. -/
+`#X ≤ exp (2 * 10 ^ 7 * κ * (1 + log κ) ^ 2) * #Q.pointFinset`. -/
 theorem exists_proper_gap_zmod_subset_nsmul_sub_nsmul_dim_le_card_le {q : ℕ} {κ : ℝ}
     (X : Finset (ZMod q)) (hq : q.Prime) (hX : X.Nonempty) (hκ : 2 ≤ κ)
     (hXX : #(X + X) ≤ κ * #X) :
-    ∃ Q : GAP (ZMod q), Q.Proper 1 ∧ Q.toFinset ⊆ 2 • X - 2 • X ∧
-      Q.dim ≤ 3 * 10 ^ 5 * κ * (1 + Real.log κ) ∧
-      #X ≤ Real.exp (2 * 10 ^ 7 * κ * (1 + Real.log κ) ^ 2) * #Q.toFinset :=
+    ∃ (d : ℕ) (Q : GAP (Fin d) (ZMod q)), Q.IsProper 1 ∧ Q.pointFinset ⊆ 2 • X - 2 • X ∧
+      d ≤ 3 * 10 ^ 5 * κ * (1 + Real.log κ) ∧
+      #X ≤ Real.exp (2 * 10 ^ 7 * κ * (1 + Real.log κ) ^ 2) * #Q.pointFinset :=
   exists_proper_gap_subset_nsmul_sub_nsmul_of_bohr hX hκ
     (exists_proper_gap_zmod_subset_add_sub_add_card_le X hq hκ hXX)
 
@@ -147,11 +143,11 @@ with at most `Real.exp (2 * 10 ^ 11 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * 
 points. -/
 theorem exists_tProperGAP_subset_dim_le_freimanDim_card_le {t : ℕ} {κ : ℝ} (X : Finset ℤ)
     (hX : X.Nonempty) (ht : 2 ≤ t) (hκ : 2 ≤ κ) (hXX : #(X + X) ≤ κ * #X) :
-    ∃ P : GAP ℤ, P.Proper t ∧ X ⊆ P.toFinset ∧ P.dim ≤ freimanDim X ∧
-      #P.toFinset ≤
+    ∃ (d : ℕ) (P : GAP (Fin d) ℤ), P.IsProper t ∧ X ⊆ P.pointFinset ∧ d ≤ freimanDim X ∧
+      #P.pointFinset ≤
         Real.exp (2 * 10 ^ 11 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X := by
-  obtain ⟨P, hP, hXP, hdim, hcard⟩ := exists_tProperGAP_int_dim_le_freimanDim X hX ht hκ hXX
-  refine ⟨P, hP, hXP, hdim, hcard.trans ?_⟩
+  obtain ⟨d, P, hP, hXP, hd, hcard⟩ := exists_tProperGAP_int_dim_le_freimanDim X hX ht hκ hXX
+  refine ⟨d, P, hP, hXP, hd, hcard.trans ?_⟩
   grw [add_tProperExponent_freimanDim_le (C := 2 * 10 ^ 11) hX ht hκ hXX
     (intFreimanDimExponent_le hκ) (by norm_num)]
 
@@ -165,17 +161,17 @@ theorem exists_tProperGAP_zmod_subset_dim_le_freimanDim_card_le {q t : ℕ} {κ 
     (X : Finset (ZMod q)) (hq : q.Prime) (ht : 2 ≤ t) (hκ : 2 ≤ κ) (hXX : #(X + X) ≤ κ * #X)
     (hXlower : 7 * 10 ^ 7 * κ ^ 2 ≤ #X)
     (hXupper : Real.exp (10 ^ 10 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X ≤ q) :
-    ∃ Q : GAP (ZMod q), Q.Proper t ∧ X ⊆ Q.toFinset ∧ Q.dim ≤ freimanDim X ∧
-      #Q.toFinset ≤
+    ∃ (d : ℕ) (Q : GAP (Fin d) (ZMod q)), Q.IsProper t ∧ X ⊆ Q.pointFinset ∧ d ≤ freimanDim X ∧
+      #Q.pointFinset ≤
         Real.exp (10 ^ 10 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X := by
   have hXd := (mul_bohrGAPDim_le hκ).trans hXlower
   have he : Real.exp (freimanDimExponent κ + tProperExponent t (freimanDim X)) * #X ≤
       Real.exp (10 ^ 10 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X := by
     grw [add_tProperExponent_freimanDim_le (C := 10 ^ 10) (nonempty_of_mul_bohrGAPDim_le hXd) ht
       hκ hXX (freimanDimExponent_le hκ) (by norm_num)]
-  obtain ⟨Q, hQ, hXQ, hdim, hcard⟩ := exists_tProperGAP_zmod_dim_le_freimanDim X hq ht hκ hXX hXd
+  obtain ⟨d, Q, hQ, hXQ, hd, hcard⟩ := exists_tProperGAP_zmod_dim_le_freimanDim X hq ht hκ hXX hXd
     (he.trans hXupper)
-  exact ⟨Q, hQ, hXQ, hdim, hcard.trans he⟩
+  exact ⟨d, Q, hQ, hXQ, hd, hcard.trans he⟩
 
 /-- **Chang's theorem** for sets of integers. Let `2 ≤ t`. A finite nonempty set `X` of integers
 with `#(X + X) ≤ κ * #X`, where `2 ≤ κ`, is contained in a `t`-proper generalized arithmetic
@@ -184,13 +180,13 @@ progression of dimension at most `2 * κ - 1` with at most
 Freiman dimension of `X` is at most `2 * κ - 1`. -/
 theorem exists_tProperGAP_subset_dim_le_card_le {t : ℕ} {κ : ℝ} (X : Finset ℤ) (hX : X.Nonempty)
     (ht : 2 ≤ t) (hκ : 2 ≤ κ) (hXX : #(X + X) ≤ κ * #X) :
-    ∃ P : GAP ℤ, P.Proper t ∧ X ⊆ P.toFinset ∧ P.dim ≤ 2 * κ - 1 ∧
-      #P.toFinset ≤
+    ∃ (d : ℕ) (P : GAP (Fin d) ℤ), P.IsProper t ∧ X ⊆ P.pointFinset ∧ d ≤ 2 * κ - 1 ∧
+      #P.pointFinset ≤
         Real.exp (2 * 10 ^ 11 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X := by
-  obtain ⟨P, hP, hXP, hdim, hcard⟩ :=
+  obtain ⟨d, P, hP, hXP, hd, hcard⟩ :=
     exists_tProperGAP_subset_dim_le_freimanDim_card_le X hX ht hκ hXX
-  exact ⟨P, hP, hXP,
-    (Nat.cast_le.2 hdim).trans (freimanDim_le_two_mul_sub_one_of_card_add_le hX hXX), hcard⟩
+  exact ⟨d, P, hP, hXP,
+    (Nat.cast_le.2 hd).trans (freimanDim_le_two_mul_sub_one_of_card_add_le hX hXX), hcard⟩
 
 /-- **Chang's theorem** in `ZMod q` for a prime `q`. Let `2 ≤ t`. A set `X` with
 `#(X + X) ≤ κ * #X`, where `2 ≤ κ`, with at least `7 * 10 ^ 7 * κ ^ 2` elements and with
@@ -202,12 +198,12 @@ theorem exists_tProperGAP_zmod_subset_dim_le_card_le {q t : ℕ} {κ : ℝ} (X :
     (hq : q.Prime) (ht : 2 ≤ t) (hκ : 2 ≤ κ) (hXX : #(X + X) ≤ κ * #X)
     (hXlower : 7 * 10 ^ 7 * κ ^ 2 ≤ #X)
     (hXupper : Real.exp (10 ^ 10 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X ≤ q) :
-    ∃ Q : GAP (ZMod q), Q.Proper t ∧ X ⊆ Q.toFinset ∧ Q.dim ≤ 2 * κ - 1 ∧
-      #Q.toFinset ≤
+    ∃ (d : ℕ) (Q : GAP (Fin d) (ZMod q)), Q.IsProper t ∧ X ⊆ Q.pointFinset ∧ d ≤ 2 * κ - 1 ∧
+      #Q.pointFinset ≤
         Real.exp (10 ^ 10 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X := by
-  obtain ⟨Q, hQ, hXQ, hdim, hcard⟩ :=
+  obtain ⟨d, Q, hQ, hXQ, hd, hcard⟩ :=
     exists_tProperGAP_zmod_subset_dim_le_freimanDim_card_le X hq ht hκ hXX hXlower hXupper
-  exact ⟨Q, hQ, hXQ, (Nat.cast_le.2 hdim).trans (freimanDim_le_two_mul_sub_one_of_card_add_le
+  exact ⟨d, Q, hQ, hXQ, (Nat.cast_le.2 hd).trans (freimanDim_le_two_mul_sub_one_of_card_add_le
     (nonempty_of_mul_bohrGAPDim_le ((mul_bohrGAPDim_le hκ).trans hXlower)) hXX), hcard⟩
 
 /-- If `#(X + X) ≤ κ * #X` and `κ * (2 * κ - 1) ≤ ε * #X` for a nonempty `X`, then `X` has
@@ -227,15 +223,15 @@ dimension at most `⌊κ - 1 + ε⌋₊` with at most
 `Real.exp (2 * 10 ^ 11 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X` points. -/
 theorem exists_tProperGAP_subset_dim_le_floor_card_le {t : ℕ} {κ ε : ℝ} (X : Finset ℤ) (ht : 2 ≤ t)
     (hκ : 2 ≤ κ) (hXX : #(X + X) ≤ κ * #X) (hXε : κ * (2 * κ - 1) ≤ ε * #X) :
-    ∃ P : GAP ℤ, P.Proper t ∧ X ⊆ P.toFinset ∧ P.dim ≤ ⌊κ - 1 + ε⌋₊ ∧
-      #P.toFinset ≤
+    ∃ (d : ℕ) (P : GAP (Fin d) ℤ), P.IsProper t ∧ X ⊆ P.pointFinset ∧ d ≤ ⌊κ - 1 + ε⌋₊ ∧
+      #P.pointFinset ≤
         Real.exp (2 * 10 ^ 11 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X := by
   obtain rfl | hX := X.eq_empty_or_nonempty
   · simp at hXε
     nlinarith
-  obtain ⟨P, hP, hXP, hdim, hcard⟩ :=
+  obtain ⟨d, P, hP, hXP, hd, hcard⟩ :=
     exists_tProperGAP_subset_dim_le_freimanDim_card_le X hX ht hκ hXX
-  exact ⟨P, hP, hXP, hdim.trans (freimanDim_le_floor_sub_one_add_of_card_add_le hX hXX hXε),
+  exact ⟨d, P, hP, hXP, hd.trans (freimanDim_le_floor_sub_one_add_of_card_add_le hX hXX hXε),
     hcard⟩
 
 /-- **Chang's theorem** in `ZMod q` for a prime `q`, with the dimension bound of Green and Tao. Let
@@ -249,12 +245,12 @@ theorem exists_tProperGAP_zmod_subset_dim_le_floor_card_le {q t : ℕ} {κ ε : 
     (hXlower : 7 * 10 ^ 7 * κ ^ 2 ≤ #X)
     (hXupper : Real.exp (10 ^ 10 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X ≤ q)
     (hXε : κ * (2 * κ - 1) ≤ ε * #X) :
-    ∃ Q : GAP (ZMod q), Q.Proper t ∧ X ⊆ Q.toFinset ∧ Q.dim ≤ ⌊κ - 1 + ε⌋₊ ∧
-      #Q.toFinset ≤
+    ∃ (d : ℕ) (Q : GAP (Fin d) (ZMod q)), Q.IsProper t ∧ X ⊆ Q.pointFinset ∧ d ≤ ⌊κ - 1 + ε⌋₊ ∧
+      #Q.pointFinset ≤
         Real.exp (10 ^ 10 * κ ^ 2 * (1 + Real.log κ) ^ 3 + 2 * κ * Real.log t) * #X := by
-  obtain ⟨Q, hQ, hXQ, hdim, hcard⟩ :=
+  obtain ⟨d, Q, hQ, hXQ, hd, hcard⟩ :=
     exists_tProperGAP_zmod_subset_dim_le_freimanDim_card_le X hq ht hκ hXX hXlower hXupper
-  exact ⟨Q, hQ, hXQ, hdim.trans (freimanDim_le_floor_sub_one_add_of_card_add_le
+  exact ⟨d, Q, hQ, hXQ, hd.trans (freimanDim_le_floor_sub_one_add_of_card_add_le
     (nonempty_of_mul_bohrGAPDim_le ((mul_bohrGAPDim_le hκ).trans hXlower)) hXX hXε), hcard⟩
 
 end ChangFreimanRuzsa

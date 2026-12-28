@@ -39,10 +39,10 @@ open scoped Pointwise
 
 namespace ChangFreimanRuzsa
 
-/-- The exponent `c + c * log (8 * (c + 2) ^ 3) + 1` in the size bound of Chang's theorem in
+/-- The exponent `c + c * log (32 * (c + 2)) + 1` in the size bound of Chang's theorem in
 `ZMod q`, where `c` is `containerExponent κ`. -/
 @[expose] noncomputable def freimanDimExponent (κ : ℝ) : ℝ :=
-  containerExponent κ + containerExponent κ * Real.log (8 * (containerExponent κ + 2) ^ 3) + 1
+  containerExponent κ + containerExponent κ * Real.log (32 * (containerExponent κ + 2)) + 1
 
 /-- Multiples of a nonzero element of a prime cyclic group are distinct below the modulus. -/
 private lemma injOn_nsmul_of_prime {q : ℕ} (hq : q.Prime) {a : ZMod q} (ha : a ≠ 0) :
@@ -62,20 +62,20 @@ theorem exists_tProperGAP_zmod_dim_le_freimanDim {q t : ℕ} {κ : ℝ} (X : Fin
     (hq : q.Prime) (ht : 2 ≤ t) (hκ : 2 ≤ κ) (hXX : #(X + X) ≤ κ * #X)
     (hXlower : 256 * (bohrGAPDim κ : ℝ) ≤ #X)
     (hXupper : Real.exp (freimanDimExponent κ + tProperExponent t (freimanDim X)) * #X ≤ q) :
-    ∃ Q : GAP (ZMod q), Q.Proper t ∧ X ⊆ Q.toFinset ∧ Q.dim ≤ freimanDim X ∧
-      #Q.toFinset ≤
+    ∃ (d : ℕ) (Q : GAP (Fin d) (ZMod q)), Q.IsProper t ∧ X ⊆ Q.pointFinset ∧ d ≤ freimanDim X ∧
+      #Q.pointFinset ≤
         Real.exp (freimanDimExponent κ + tProperExponent t (freimanDim X)) * #X := by
-  obtain ⟨P, hXP, hPdim, hPsize⟩ := exists_gap_zmod_subset_dim_le_size_le X hq hκ hXX hXlower
-  have hP : Real.exp (containerExponent κ * Real.log (8 * (containerExponent κ + 2) ^ 3) +
+  obtain ⟨c, P, hXP, hc, hPsize⟩ := exists_gap_zmod_subset_dim_le_size_le X hq hκ hXX hXlower
+  have hP : Real.exp (containerExponent κ * Real.log (32 * (containerExponent κ + 2)) +
       tProperExponent t (freimanDim X) + 1) * P.size ≤
         Real.exp (freimanDimExponent κ + tProperExponent t (freimanDim X)) * #X := by
     grw [hPsize, ← mul_assoc, ← Real.exp_add, freimanDimExponent]
     apply le_of_eq
     ring_nf
-  obtain ⟨Q, hQ, hXQ, hQdim, hQcard⟩ := exists_tProperGAP_subset_dim_le_freimanDim_card_le_exp
+  obtain ⟨d, Q, hQ, hXQ, hd, hQcard⟩ := exists_tProperGAP_subset_dim_le_freimanDim_card_le_exp
     (by grind) (fun _ ↦ injOn_nsmul_of_prime hq) (nonempty_of_mul_bohrGAPDim_le hXlower) hXP
-    hPdim (hP.trans hXupper)
-  exact ⟨Q, hQ, hXQ, hQdim, hQcard.trans (le_trans (mul_le_mul_of_nonneg_right
+    (by simpa using hc) (hP.trans hXupper)
+  exact ⟨d, Q, hQ, hXQ, hd, hQcard.trans (le_trans (mul_le_mul_of_nonneg_right
     (Real.exp_le_exp.2 (le_add_of_nonneg_right zero_le_one)) (Nat.cast_nonneg _)) hP)⟩
 
 end ChangFreimanRuzsa

@@ -54,11 +54,11 @@ open scoped Pointwise
 
 namespace ChangFreimanRuzsa
 
-/-- The exponent `2 * c + c * log (8 * (c + 2) ^ 3) + 1` in the size bound of Chang's theorem for
+/-- The exponent `2 * c + c * log (32 * (c + 2)) + 1` in the size bound of Chang's theorem for
 sets of integers, where `c` is `containerExponent (2 * κ)`. -/
 @[expose] noncomputable def intFreimanDimExponent (κ : ℝ) : ℝ :=
   2 * containerExponent (2 * κ) +
-    containerExponent (2 * κ) * Real.log (8 * (containerExponent (2 * κ) + 2) ^ 3) + 1
+    containerExponent (2 * κ) * Real.log (32 * (containerExponent (2 * κ) + 2)) + 1
 
 private lemma abs_le_sup_natAbs {X : Finset ℤ} {x : ℤ} (hx : x ∈ X) : |x| ≤ X.sup Int.natAbs := by
   rw [Int.abs_eq_natAbs]
@@ -165,40 +165,40 @@ private lemma card_image_intCast_add_le (q : ℕ) (X : Finset ℤ) :
 
 /-- Let `d` be `bohrGAPDim κ`. A finite set `X : Finset ℤ` with `#(X + X) ≤ κ * #X` and
 `256 * d ≤ #X` has a subset `X₁` with `#X ≤ 8 * #X₁` and a proper progression `Q₁` in
-`X + X - (X + X)` of dimension at most `d` with `#X ≤ 8 * bohrLoss d * #Q₁.toFinset`.
+`X + X - (X + X)` of dimension at most `d` with `#X ≤ 8 * bohrLoss d * #Q₁.pointFinset`.
 
 The progression is the one that `exists_proper_gap_zmod_subset_add_sub_add_card_le` gives for the
 reduction of `X` modulo a large prime, carried back to `ℤ` by
 `exists_proper_gap_subset_add_sub_add_of_isAddFreimanIso`. -/
 lemma exists_proper_gap_int_subset_add_sub_add_card_le {κ : ℝ} (X : Finset ℤ)
     (hκ : 2 ≤ κ) (hXX : #(X + X) ≤ κ * #X) (hXlower : 256 * (bohrGAPDim κ : ℝ) ≤ #X) :
-    ∃ (X₁ : Finset ℤ) (Q₁ : GAP ℤ), X₁ ⊆ X ∧ #X ≤ 8 * #X₁ ∧ Q₁.Proper 1 ∧
-      (Q₁.dim : ℝ) ≤ bohrGAPDim κ ∧ Q₁.toFinset ⊆ (X + X) - (X + X) ∧
-      #X ≤ 8 * bohrLoss (bohrGAPDim κ) * #Q₁.toFinset := by
+    ∃ (X₁ : Finset ℤ) (r : ℕ) (Q₁ : GAP (Fin r) ℤ), X₁ ⊆ X ∧ #X ≤ 8 * #X₁ ∧ Q₁.IsProper 1 ∧
+      r ≤ bohrGAPDim κ ∧ Q₁.pointFinset ⊆ (X + X) - (X + X) ∧
+      #X ≤ 8 * bohrLoss (bohrGAPDim κ) * #Q₁.pointFinset := by
   obtain ⟨q, hq, hprime⟩ := Nat.exists_infinite_primes (16 * X.sup Int.natAbs + 1)
   have hiso := isAddFreimanIso_intCast (q := q) (X := X) (by grind)
   have hcard : #(X.image (Int.cast : ℤ → ZMod q)) = #X := card_image_of_injOn hiso.bijOn.injOn
-  obtain ⟨Y₁, Q, hY₁, hY₁card, hQ, hQdim, hQsub, hQcard⟩ :=
+  obtain ⟨Y₁, r, Q, hY₁, hY₁card, hQ, hr, hQsub, hQcard⟩ :=
     exists_proper_gap_zmod_subset_add_sub_add_card_le (X.image (Int.cast : ℤ → ZMod q)) hprime
       hκ ((Nat.cast_le.2 (card_image_intCast_add_le q X)).trans (hcard ▸ hXX)) (by rwa [hcard])
-  obtain ⟨Q₁, hQ₁, hQ₁dim, hQ₁card, hQ₁sub⟩ :=
+  obtain ⟨Q₁, hQ₁, hQ₁card, hQ₁sub⟩ :=
     exists_proper_gap_subset_add_sub_add_of_isAddFreimanIso hiso hQ hQsub
   obtain ⟨X₁, hX₁, rfl⟩ := subset_image_iff.1 hY₁
   rw [hcard] at hY₁card hQcard
-  exact ⟨X₁, Q₁, hX₁, hY₁card.trans (Nat.mul_le_mul_left 8 card_image_le), hQ₁,
-    (Nat.cast_le.2 hQ₁dim).trans hQdim, hQ₁sub, by rwa [hQ₁card]⟩
+  exact ⟨X₁, r, Q₁, hX₁, hY₁card.trans (Nat.mul_le_mul_left 8 card_image_le), hQ₁, hr, hQ₁sub,
+    by rwa [hQ₁card]⟩
 
 /-- Let `c` be `containerExponent κ` and `d` be `bohrGAPDim κ`. A finite set `X : Finset ℤ` with
 `#(X + X) ≤ κ * #X` and `256 * d ≤ #X` lies in a generalized arithmetic progression of dimension
 at most `c` and of size at most `exp c * #X`. -/
 lemma exists_gap_int_subset_dim_le_size_le {κ : ℝ} (X : Finset ℤ) (hκ : 2 ≤ κ)
     (hXX : #(X + X) ≤ κ * #X) (hXlower : 256 * (bohrGAPDim κ : ℝ) ≤ #X) :
-    ∃ P : GAP ℤ, X ⊆ P.toFinset ∧ P.dim ≤ containerExponent κ ∧
+    ∃ (d : ℕ) (P : GAP (Fin d) ℤ), X ⊆ P.pointFinset ∧ d ≤ containerExponent κ ∧
       P.size ≤ Real.exp (containerExponent κ) * #X := by
-  obtain ⟨X₁, Q₁, hX₁X, hX₁card, hQ₁, hQ₁dim, hQ₁sub, hQ₁card⟩ :=
+  obtain ⟨X₁, r, Q₁, hX₁X, hX₁card, hQ₁, hr, hQ₁sub, hQ₁card⟩ :=
     exists_proper_gap_int_subset_add_sub_add_card_le X hκ hXX hXlower
   exact exists_gap_subset_dim_le_size_le_of_subset_add_sub_add
-    (nonempty_of_mul_bohrGAPDim_le hXlower) hκ hXX hX₁X hX₁card hQ₁ hQ₁dim hQ₁sub hQ₁card
+    (nonempty_of_mul_bohrGAPDim_le hXlower) hκ hXX hX₁X hX₁card hQ₁ hr hQ₁sub hQ₁card
 
 /-! ## Chang's theorem -/
 
@@ -221,17 +221,18 @@ Let `2 ≤ t`, write `E` for `intFreimanDimExponent κ` and `T` for
 at most `freimanDim X` and with at most `exp (E + T) * #X` points. -/
 theorem exists_tProperGAP_int_dim_le_freimanDim {t : ℕ} {κ : ℝ} (X : Finset ℤ) (hX : X.Nonempty)
     (ht : 2 ≤ t) (hκ : 2 ≤ κ) (hXX : #(X + X) ≤ κ * #X) :
-    ∃ Q : GAP ℤ, Q.Proper t ∧ X ⊆ Q.toFinset ∧ Q.dim ≤ freimanDim X ∧
-      #Q.toFinset ≤
+    ∃ (d : ℕ) (Q : GAP (Fin d) ℤ), Q.IsProper t ∧ X ⊆ Q.pointFinset ∧ d ≤ freimanDim X ∧
+      #Q.pointFinset ≤
         Real.exp (intFreimanDimExponent κ + tProperExponent t (freimanDim X)) * #X := by
   have hκ' : (2 : ℝ) ≤ 2 * κ := by linarith
   obtain ⟨X', hXX', hX'X', hX'lower, hX'upper⟩ :=
     exists_large_superset_of_card_add_le hX hXX (Real.one_le_exp (containerExponent_pos hκ').le)
-  obtain ⟨P, hX'P, hPdim, hPsize⟩ := exists_gap_int_subset_dim_le_size_le X' hκ' hX'X'
+  obtain ⟨c, P, hX'P, hc, hPsize⟩ := exists_gap_int_subset_dim_le_size_le X' hκ' hX'X'
     (mul_bohrGAPDim_le_of_exp_lt hκ' hX'lower)
-  obtain ⟨Q, hQ, hXQ, hQdim, hQcard⟩ := exists_tProperGAP_subset_dim_le_freimanDim_card_le_exp
-    (by grind : 1 ≤ t) (fun _ ↦ injOn_nsmul_int _) hX (hXX'.trans hX'P) hPdim (Nat.le_ceil _)
-  refine ⟨Q, hQ, hXQ, hQdim, ?_⟩
+  obtain ⟨d, Q, hQ, hXQ, hd, hQcard⟩ := exists_tProperGAP_subset_dim_le_freimanDim_card_le_exp
+    (by grind : 1 ≤ t) (fun _ ↦ injOn_nsmul_int _) hX (hXX'.trans hX'P) (by simpa using hc)
+    (Nat.le_ceil _)
+  refine ⟨d, Q, hQ, hXQ, hd, ?_⟩
   grw [hQcard, hPsize, ← mul_assoc, ← Real.exp_add,
     exp_mul_le_exp_add_add_one_mul (Nat.cast_nonneg _) hX'upper, intFreimanDimExponent]
   apply le_of_eq

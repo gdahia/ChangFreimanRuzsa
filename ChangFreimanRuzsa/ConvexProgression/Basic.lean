@@ -5,112 +5,134 @@ Authors: Gabriel Dahia
 -/
 module
 
-public import ChangFreimanRuzsa.GeometryOfNumbers.ConvexBody
+public import AddCombi.ConvexProgression.Basic
+public import Mathlib.Analysis.LocallyConvex.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.RingTheory.Finiteness.Defs
+import AddCombi.Mathlib.Analysis.Convex.Star
+import ChangFreimanRuzsa.GeometryOfNumbers.BalancedConvex
 
 /-!
-# Convex progressions
+# Convex progressions with a balanced body
 
-A convex progression in an abelian group `G` is given by a dimension `dim`, an `origin : G`, a
-homomorphism `hom : (Fin dim → ℤ) →+ G` and a convex body `body` in `Fin dim → ℝ`. Its points are
-`origin + hom v` with `v` a lattice point of `body`. We write `x ∈ P` when `x` is a point of `P`,
-and `P.toFinset` is the finset of its points when `G` has decidable equality. It is `t`-proper,
-written `P.Proper t`, when `hom` is injective on the lattice points of `t • body`.
+Let `P` be a convex progression whose lattice `M` is a finitely generated subgroup of a real vector
+space. The properization of a progression keeps track of the number of points of `M` in the dilates
+`a • P.body`. This file defines the set of these points and, for a balanced body, compares their
+number with the number of points in `P.body`. It also defines the image of `P` under a linear map
+of the ambient space whose kernel contains only relations of `P`, and the convex progression on a
+smaller lattice with a dilated body.
 
 ## Main definitions
 
-* `ConvexProgression G`: a convex progression in `G`.
-* `ConvexProgression.toFinset`: the finset of points.
-* `ConvexProgression.Proper t`: `hom` is injective on the lattice points of `t • body`.
+* `ConvexProgression.dilateCoeffs a P`: the lattice points of `a • P.body`.
+* `ConvexProgression.map p P`: the convex progression with lattice `M.map p` and body `p '' P.body`
+  and with the origin of `P`, for a linear map `p` that sends to `0` only relations of `P`.
+* `ConvexProgression.restrict c g P`: the convex progression with origin `g` on a lattice `M' ≤ M`,
+  with the homomorphism of `P` and the body `c • P.body`.
 
 ## Main statements
 
-* `ConvexProgression.proper_one_iff_card_toFinset`: a convex progression is `1`-proper if and only
-  if it has as many points as its body has lattice points.
-* `ConvexProgression.Proper.mono`: if the body contains `0`, then being `b`-proper implies being
-  `a`-proper for all `0 ≤ a ≤ b`.
-
-## Tags
-
-convex progression, convex body, lattice points, additive combinatorics
+* `ConvexProgression.ncard_dilateCoeffs_le`: for a balanced body, `a • P.body` has at most
+  `k ^ finrank ℤ M` times as many lattice points as `P.body` when `2 * a ≤ k`.
 -/
 
 public section
 
-open Finset
+open Module
 open scoped Pointwise
-
-/-- A convex progression: the set of the points `origin + hom v` with `v` a lattice point of
-`body`. -/
-structure ConvexProgression (G : Type*) [AddCommGroup G] where
-  /-- The dimension of the ambient lattice. -/
-  dim : ℕ
-  /-- The base point. -/
-  origin : G
-  /-- The homomorphism from the lattice to `G`. -/
-  hom : (Fin dim → ℤ) →+ G
-  /-- The convex body whose lattice points parametrize the progression. -/
-  body : ConvexBody (Fin dim → ℝ)
 
 namespace ConvexProgression
 
-variable {G : Type*} [AddCommGroup G] {P : ConvexProgression G}
+open ChangFreimanRuzsa
 
-/-- The points of a convex progression are the `origin + hom v` with `v` a lattice point of
-`body`. -/
-instance : Membership G (ConvexProgression G) where
-  mem P x := ∃ v ∈ P.body.latticePoints, P.origin + P.hom v = x
+variable {V W G : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] {M : Submodule ℤ V}
+  [AddCommGroup G] {P : ConvexProgression ℝ M G} {a b : ℝ}
 
-lemma mem_def {x : G} : x ∈ P ↔ ∃ v ∈ P.body.latticePoints, P.origin + P.hom v = x := .rfl
+/-! ### Lattice points of the dilates of the body -/
 
-/-- The finset of points of a convex progression. -/
+/-- The lattice points of `a • P.body`. -/
 @[expose]
-noncomputable def toFinset [DecidableEq G] (P : ConvexProgression G) : Finset G :=
-  P.body.latticePoints.image fun v ↦ P.origin + P.hom v
-
-section Finset
-
-variable [DecidableEq G]
+def dilateCoeffs (a : ℝ) (P : ConvexProgression ℝ M G) : Set M := {ℓ | (ℓ : V) ∈ a • P.body}
 
 @[simp]
-lemma mem_toFinset {x : G} : x ∈ P.toFinset ↔ x ∈ P := by
-  simp [toFinset, mem_def]
+lemma mem_dilateCoeffs {ℓ : M} : ℓ ∈ P.dilateCoeffs a ↔ (ℓ : V) ∈ a • P.body := .rfl
 
-@[simp, norm_cast]
-lemma coe_toFinset (P : ConvexProgression G) : (P.toFinset : Set G) = {x | x ∈ P} :=
-  Set.ext fun _ ↦ mem_toFinset
-
-/-- A convex progression has at most as many points as its body has lattice points. -/
-lemma card_toFinset_le (P : ConvexProgression G) : #P.toFinset ≤ #P.body.latticePoints :=
-  card_image_le
-
-end Finset
-
-/-- A convex progression is `t`-proper if `hom` is injective on the lattice points of
-`t • body`. -/
-@[expose]
-def Proper (t : ℝ) (P : ConvexProgression G) : Prop := Set.InjOn P.hom (t • P.body).latticePoints
-
-/-- A convex progression is `1`-proper if and only if it has as many points as its body has lattice
-points. -/
-lemma proper_one_iff_card_toFinset [DecidableEq G] :
-    P.Proper 1 ↔ #P.toFinset = #P.body.latticePoints := by
-  rw [Proper, one_smul, toFinset, card_image_iff]
-  simp [Set.InjOn]
-
-/-- Every convex progression is `0`-proper, because `0` is the only lattice point of
-`0 • body`. -/
 @[simp]
-lemma proper_zero (P : ConvexProgression G) : P.Proper 0 := by
-  simp [Proper]
+lemma dilateCoeffs_one (P : ConvexProgression ℝ M G) : P.dilateCoeffs 1 = P.coeffs := by
+  ext
+  simp
 
-/-- If the body contains `0`, then being `b`-proper implies being `a`-proper for all
-`0 ≤ a ≤ b`. -/
-lemma Proper.mono (h₀ : 0 ∈ P.body) {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (h : P.Proper b) :
-    P.Proper a := by
-  refine Set.InjOn.mono ?_ h
-  lift b to NNReal using ha.trans hab
-  lift a to NNReal using ha
-  exact coe_subset.2 <| ConvexBody.latticePoints_mono <| P.body.smul_le_of_le h₀ <|
-    NNReal.coe_le_coe.1 hab
+lemma dilateCoeffs_mono (ha : 0 ≤ a) (hab : a ≤ b) : P.dilateCoeffs a ⊆ P.dilateCoeffs b :=
+  fun _ hℓ ↦ (P.convex_body.starConvex P.zero_mem_body).smul_subset_smul ha hab hℓ
+
+section Balanced
+
+variable [Module.Finite ℤ M] (hP : Balanced ℝ P.body) (hfin : P.coeffs.Finite)
+include hP hfin
+
+lemma finite_dilateCoeffs (a : ℝ) : (P.dilateCoeffs a).Finite :=
+  finite_setOf_mem_smul P.convex_body hP hfin a
+
+/-- The dilate `a • P.body` has at most `k ^ finrank ℤ M` times as many lattice points as `P.body`
+when `2 * a ≤ k`. -/
+lemma ncard_dilateCoeffs_le {k : ℕ} (hk : k ≠ 0) (ha : 0 ≤ a) (hak : 2 * a ≤ k) :
+    (P.dilateCoeffs a).ncard ≤ k ^ finrank ℤ M * P.coeffs.ncard :=
+  ncard_setOf_mem_smul_le P.convex_body hP hfin hk ha hak
+
+lemma ncard_dilateCoeffs_mono (ha : 0 ≤ a) (hab : a ≤ b) :
+    (P.dilateCoeffs a).ncard ≤ (P.dilateCoeffs b).ncard :=
+  Set.ncard_le_ncard (dilateCoeffs_mono ha hab) (finite_dilateCoeffs hP hfin b)
+
+end Balanced
+
+/-! ### Images -/
+
+section Map
+
+variable [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
+
+/-- The convex progression with lattice `M.map p`, body `p '' P.body` and the origin of `P`, where
+`p` is a continuous linear map that sends to `0` only relations of `P`. Its homomorphism sends
+`p ℓ` to `P.hom ℓ`. -/
+@[expose, simps origin body]
+noncomputable def map (p : V →ₗ[ℝ] W) (hp : Continuous p) (P : ConvexProgression ℝ M G)
+    (h : ∀ ℓ : M, p ℓ = 0 → P.hom ℓ = 0) :
+    ConvexProgression ℝ (M.map (p.restrictScalars ℤ)) G where
+  origin := P.origin
+  hom := ((p.restrictScalars ℤ).submoduleMap M).toAddMonoidHom.liftOfSurjective
+    ((p.restrictScalars ℤ).submoduleMap_surjective M)
+    ⟨P.hom, fun ℓ hℓ ↦ h ℓ (congr_arg Subtype.val hℓ)⟩
+  body := p '' P.body
+  convex_body := P.convex_body.linear_image p
+  isCompact_body := P.isCompact_body.image hp
+  zero_mem_body := ⟨0, P.zero_mem_body, map_zero p⟩
+
+variable {p : V →ₗ[ℝ] W} (hp : Continuous p) (h : ∀ ℓ : M, p ℓ = 0 → P.hom ℓ = 0)
+
+lemma map_hom_apply (ℓ : M) :
+    (P.map p hp h).hom ((p.restrictScalars ℤ).submoduleMap M ℓ) = P.hom ℓ :=
+  AddMonoidHom.liftOfRightInverse_comp_apply _ _ _ _ ℓ
+
+/-- The points of `P` are points of `P.map p`. -/
+lemma mem_map_of_mem {x : G} (hx : x ∈ P) : x ∈ P.map p hp h := by
+  obtain ⟨ℓ, hℓ, rfl⟩ := mem_def.1 hx
+  exact mem_def.2 ⟨(p.restrictScalars ℤ).submoduleMap M ℓ, ⟨ℓ, hℓ, rfl⟩,
+    congr_arg (P.origin + ·) (map_hom_apply hp h ℓ)⟩
+
+end Map
+
+/-! ### Smaller lattices -/
+
+/-- The convex progression with origin `g`, lattice `M' ≤ M`, the homomorphism of `P` and body
+`c • P.body`. -/
+@[expose, simps]
+def restrict [ContinuousConstSMul ℝ V] {M' : Submodule ℤ V} (hM : M' ≤ M) (c : ℝ) (g : G)
+    (P : ConvexProgression ℝ M G) : ConvexProgression ℝ M' G where
+  origin := g
+  hom := P.hom.comp (Submodule.inclusion hM).toAddMonoidHom
+  body := c • P.body
+  convex_body := P.convex_body.smul c
+  isCompact_body := P.isCompact_body.smul c
+  zero_mem_body := Set.zero_mem_smul_set P.zero_mem_body
 
 end ConvexProgression

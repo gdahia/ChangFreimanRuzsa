@@ -22,6 +22,13 @@ name = "SumOfSetsInSeveralDimensions"
 git = "https://github.com/gdahia/SumOfSetsInSeveralDimensions"
 rev = "24fcd0e57388a656c971fb54d47881123bc35128"
 
+# Source of the progressions `GAP` and of the convex progressions `ConvexProgression`. Pinned to the
+# commit APAP pins.
+[[require]]
+name = "AddCombi"
+git = "https://github.com/leanprover-community/add-combi.git"
+rev = "2c5566ec511fe222049b031366503688df58ac4d"
+
 # Last, so that its pins of the shared dependencies take precedence on `lake update`. Pinned to
 # the commit APAP and add-combi pin.
 [[require]]

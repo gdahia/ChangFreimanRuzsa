@@ -96,13 +96,15 @@ The same holds for $X \subseteq \mathbb{Z}/q\mathbb{Z}$ with $q$ prime.
 
 [Challenge.lean](ChangFreimanRuzsaPalomar/Challenge.lean) contains Theorems 3 to 8, under the
 library names with a prime and with `sorry` placeholders, together with the definitions of convex
-progressions and of `GAP` as the convex progression whose body is a box. A convex progression `P`
-is `t`-proper, `P.Proper t`, when its homomorphism is injective on the lattice points of `t` times
-its body, and `P.toFinset` is the finset of its points. The statements are in terms of Mathlib,
-which has no Freiman dimension, so Theorems 1 and 2 are not part of `Challenge.lean`.
-[Solution.lean](ChangFreimanRuzsaPalomar/Solution.lean) proves each statement by the library
-theorem. The library and the solution contain no `sorry`, and the theorems depend on no axioms
-other than `propext`, `Classical.choice` and `Quot.sound`.
+progressions and of `GAP` from [add-combi](https://github.com/leanprover-community/add-combi). A
+progression `P : GAP (Fin d) G` has dimension `d`, and its convex progression has the lattice of
+integer points and a box as body. It is `t`-proper, `P.IsProper t`, when its homomorphism is
+injective on the lattice points of `t` times the box. The set of its points is `(P : Set G)`, and
+the library uses the finset `P.pointFinset` of the same points. The statements are in terms of
+Mathlib, which has no Freiman dimension, so Theorems 1 and 2 are not part of `Challenge.lean`.
+[Solution.lean](ChangFreimanRuzsaPalomar/Solution.lean) deduces each statement from the library
+theorem. The library and the solution contain no `sorry`, and the theorems depend on no axioms other
+than `propext`, `Classical.choice` and `Quot.sound`.
 
 The library also states the theorems with named exponents, which the explicit bounds above replace:
 
@@ -118,20 +120,18 @@ The library also states the theorems with named exponents, which the explicit bo
 
 | Files in `ChangFreimanRuzsa/` | Contents |
 | --- | --- |
-| `GeometryOfNumbers/ConvexBody.lean` | Lattice points of convex bodies and boxes |
-| `ConvexProgression/Basic.lean` | Convex progressions, their finsets of points and `t`-proper convex progressions |
-| `GAP/Basic.lean` | Progressions as convex progressions over a box, multiples, concatenation, translation, progressions of differences, and `t`-properness in terms of relations among the steps |
+| `ConvexProgression/Basic.lean` | Lattice points in the dilates of the body of a convex progression, images and restrictions of convex progressions |
+| `ConvexProgression/Quotient.lean` | Quotients of a convex progression by short relations, and an `s`-proper convex progression containing a given one |
+| `ConvexProgression/FreimanDimension.lean` | A convex progression containing `X` on a lattice of rank at most `freimanDim X` |
+| `ConvexProgression/ProperGAP.lean` | A `t`-proper progression containing a convex progression |
+| `GAP/Basic.lean` | Change of the index type of a progression, and proper progressions in terms of the number of points |
 | `GAP/Symmetric.lean`, `GAP/Constructions.lean` | Symmetric progressions, progressions of subset sums |
 | `GAP/FreimanHom.lean` | The image `GAP.freimanImage` of a progression under a Freiman homomorphism, and transport along Freiman isomorphisms |
-| `GeometryOfNumbers/IntegerLattice.lean`, `GeometryOfNumbers/LatticeCoordinates.lean` | Integer lattices in subspaces, saturated spans, coordinates in a basis of the lattice of integer points of a span |
-| `GeometryOfNumbers/LatticePointCount.lean`, `GeometryOfNumbers/SymmetricBody.lean` | Integer points and volume, the theorem of van der Corput, symmetric convex bodies whose integer points span |
-| `GeometryOfNumbers/ProjectionVolume.lean`, `GeometryOfNumbers/RealBox.lean` | The volume of a projection of a symmetric convex body, real boxes |
 | `GeometryOfNumbers/MinkowskiSecond.lean` | Minkowski's second theorem for a Euclidean norm and for a weighted sum of squares |
 | `GeometryOfNumbers/BalancedConvex.lean`, `GeometryOfNumbers/ShortestVector.lean`, `GeometryOfNumbers/DiscreteJohn.lean` | Dilates of balanced convex sets, shortest lattice vectors, and a discrete form of John's theorem |
 | `BogolyubovRuzsa/` | Ruzsa's model lemma, Chang's lemma and Bohr sets, a proper progression in a Bohr set, and the Bogolyubov–Ruzsa lemma in `ZMod q` |
 | `Covering/` | Chang's packing argument and the progression containing `X`, with the exponent `containerExponent` |
-| `FreimanDimension/` | The Freiman model of a set of integer points, and the central section of a symmetric body by the span of the model |
-| `Properization/` | Quotients of a convex progression by short relations, a `t`-proper progression from a convex progression, and the passage from a progression to a `t`-proper progression of dimension at most `freimanDim X` |
+| `Properization/ProperProgression.lean` | The passage from a progression to a `t`-proper progression of dimension at most `freimanDim X` |
 | `ZMod.lean` | Chang's theorem in `ZMod q` with dimension at most `freimanDim X` and named exponents |
 | `Int.lean` | Chang's theorem for sets of integers with dimension at most `freimanDim X` and named exponents |
 | `ExponentBounds.lean` | Bounds for the exponents of `Covering/Container.lean`, `Properization/ProperProgression.lean`, `ZMod.lean` and `Int.lean` |
@@ -142,26 +142,25 @@ scope, and the use of AI coding agents.
 
 ## Verification
 
-`Challenge.lean` imports only the Mathlib modules `Mathlib.Analysis.Convex.Body` and
-`Mathlib.Analysis.SpecialFunctions.Log.Basic`. It repeats the library definitions of
-`ConvexBody.finite_setOf_intCast_mem`, `ConvexBody.latticePoints`, `ConvexBody.box`,
-`ConvexProgression`, `ConvexProgression.toFinset`, `ConvexProgression.Proper`, `GAP.stepsHom` and
-`GAP`, and states `exists_proper_gap_subset_nsmul_sub_nsmul_dim_le_card_le'`,
+`Challenge.lean` imports only the Mathlib modules `Mathlib.Algebra.Group.Pointwise.Finset.Scalar`,
+`Mathlib.Algebra.Module.ZLattice.Basic` and `Mathlib.Analysis.SpecialFunctions.Log.Basic`. It
+repeats the add-combi definitions of `ConvexProgression`, `ConvexProgression.coeffs`,
+`ConvexProgression.IsProper`, `GAP`, `GAP.stepsHom`, `GAP.toConvexProgression`, `GAP.IsProper` and
+`GAP.pointSet` and of membership in a progression, and states
+`exists_proper_gap_subset_nsmul_sub_nsmul_dim_le_card_le'`,
 `exists_proper_gap_zmod_subset_nsmul_sub_nsmul_dim_le_card_le'`,
-`exists_tProperGAP_subset_dim_le_card_le'`,
-`exists_tProperGAP_zmod_subset_dim_le_card_le'`,
+`exists_tProperGAP_subset_dim_le_card_le'`, `exists_tProperGAP_zmod_subset_dim_le_card_le'`,
 `exists_tProperGAP_subset_dim_le_floor_card_le'` and
-`exists_tProperGAP_zmod_subset_dim_le_floor_card_le'` with `sorry`. `comparator.json` names
-these six theorems, `ChangFreimanRuzsaPalomar.Challenge` and `ChangFreimanRuzsaPalomar.Solution` as the
-modules to compare, and `propext`, `Classical.choice` and `Quot.sound` as the permitted axioms.
-The two modules sit in `ChangFreimanRuzsaPalomar/` rather than at the root, so that they do not
-clash with the `Challenge` and `Solution` modules of the projects this one requires or is
-required by.
+`exists_tProperGAP_zmod_subset_dim_le_floor_card_le'` with `sorry`. `comparator.json` names these
+six theorems, `ChangFreimanRuzsaPalomar.Challenge` and `ChangFreimanRuzsaPalomar.Solution` as the
+modules to compare, and `propext`, `Classical.choice` and `Quot.sound` as the permitted axioms. The
+two modules sit in `ChangFreimanRuzsaPalomar/` rather than at the root, so that they do not clash
+with the `Challenge` and `Solution` modules of the projects this one requires or is required by.
 
 ## Build
 
-The Lean, Mathlib, APAP and SumOfSetsInSeveralDimensions versions are pinned
-in `lean-toolchain`, `lakefile.toml` and `lake-manifest.json`.
+The Lean, Mathlib, add-combi, APAP and SumOfSetsInSeveralDimensions versions are pinned in
+`lean-toolchain`, `lakefile.toml` and `lake-manifest.json`.
 
 ```sh
 lake exe cache get

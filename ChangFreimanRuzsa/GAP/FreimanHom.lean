@@ -5,8 +5,9 @@ Authors: Gabriel Dahia
 -/
 module
 
-public import ChangFreimanRuzsa.GAP.Basic
+public import AddCombi.GAP.Basic
 public import Mathlib.Combinatorics.Additive.FreimanHom
+import ChangFreimanRuzsa.GAP.Basic
 import Mathlib.Data.DFinsupp.WellFounded
 
 /-!
@@ -29,14 +30,14 @@ abelian groups.
 * `GAP.apply_origin_add_linearCombination`: on the points of a GAP `Q`, a Freiman
   `2`-homomorphism `f` is affine. It sends `Q.origin + ∑ i, w i • Q.step i` to
   `f Q.origin + ∑ i, w i • (f (Q.origin + Q.step i) - f Q.origin)`.
-* `GAP.toFinset_freimanImage` and `GAP.proper_freimanImage`: a Freiman `2`-homomorphism `f`
+* `GAP.pointFinset_freimanImage` and `GAP.isProper_freimanImage`: a Freiman `2`-homomorphism `f`
   defined on the points of a GAP `P` maps them onto the points of `P.freimanImage f`, which is
   proper when `P` is proper and `f` is a Freiman `2`-isomorphism.
 * `card_add_le_of_isAddFreimanIso`: a Freiman `2`-isomorphism from `B` onto `A` satisfies
   `#(B + B) ≤ #(A + A)`.
 * `exists_proper_gap_subset_add_sub_add_of_isAddFreimanIso`: a Freiman `8`-isomorphism from `A`
-  onto `B` transports a proper GAP contained in `B + B - (B + B)` to a proper GAP of at most the
-  same dimension and of the same cardinality contained in `A + A - (A + A)`.
+  onto `B` transports a proper GAP contained in `B + B - (B + B)` to a proper GAP of the same
+  dimension and of the same cardinality contained in `A + A - (A + A)`.
 
 The order `8` is needed because a relation `z₁ + z₂ = z₃ + z₄` between elements of
 `B + B - (B + B)` unfolds into a relation between eight elements of `B` on each side.
@@ -59,47 +60,42 @@ private lemma exists_eq_add_single {ι : Type*} [DecidableEq ι] {w : ι → ℕ
 
 namespace GAP
 
-variable {G H : Type*} [AddCommGroup G] [AddCommGroup H]
+variable {ι G H : Type*} [Fintype ι] [AddCommGroup G] [AddCommGroup H]
 
 /-- The progression with origin `f P.origin`, steps `f (P.origin + P.step i) - f P.origin` and the
 bounds of `P`. Its points are the image of the points of `P` under a Freiman `2`-homomorphism `f`
-(`GAP.toFinset_freimanImage`). -/
-@[expose] def freimanImage (f : H → G) (P : GAP H) : GAP G :=
-  { dim := P.dim, origin := f P.origin, step := fun i ↦ f (P.origin + P.step i) - f P.origin,
-    bound := P.bound }
-
-@[simp] lemma dim_freimanImage (f : H → G) (P : GAP H) : (P.freimanImage f).dim = P.dim := rfl
-
-variable [DecidableEq G] [DecidableEq H]
+(`GAP.pointFinset_freimanImage`). -/
+@[expose] def freimanImage (f : H → G) (P : GAP ι H) : GAP ι G where
+  origin := f P.origin
+  step i := f (P.origin + P.step i) - f P.origin
+  bound := P.bound
 
 /-! ### Rigidity of a progression under a Freiman 2-homomorphism -/
 
-omit [DecidableEq G] in
-private lemma origin_add_linearCombination_mem (Q : GAP H) {w : Fin Q.dim → ℕ}
-    (hw : w ≤ Q.bound) : Q.origin + Fintype.linearCombination ℕ Q.step w ∈ Q.toFinset := by
-  rw [Fintype.linearCombination_apply, ConvexProgression.mem_toFinset]
-  exact Q.eval_mem hw
+private lemma origin_add_linearCombination_mem (Q : GAP ι H) {w : ι → ℕ} (hw : w ≤ Q.bound) :
+    Q.origin + Fintype.linearCombination ℕ Q.step w ∈ Q.pointFinset := by
+  rw [Fintype.linearCombination_apply]
+  exact point_mem_pointFinset hw
 
-omit [DecidableEq G] in
 /-- Adding the `i`-th step inside the points of a GAP `Q` changes the image under a Freiman
 `2`-homomorphism `f` by `f (Q.origin + Q.step i) - f Q.origin`. -/
-private lemma apply_add_step (Q : GAP H) {B : Set G} {f : H → G}
-    (hf : IsAddFreimanHom 2 (Q.toFinset : Set H) B f) {i : Fin Q.dim} {x : H}
-    (hx : x ∈ Q.toFinset) (hxi : x + Q.step i ∈ Q.toFinset)
-    (hi : Q.origin + Q.step i ∈ Q.toFinset) :
+private lemma apply_add_step (Q : GAP ι H) {B : Set G} {f : H → G}
+    (hf : IsAddFreimanHom 2 (Q.pointFinset : Set H) B f) {i : ι} {x : H}
+    (hx : x ∈ Q.pointFinset) (hxi : x + Q.step i ∈ Q.pointFinset)
+    (hi : Q.origin + Q.step i ∈ Q.pointFinset) :
     f (x + Q.step i) = f x + (f (Q.origin + Q.step i) - f Q.origin) := by
   rw [← add_sub_assoc, eq_sub_iff_add_eq]
-  exact hf.add_eq_add hxi (ConvexProgression.mem_toFinset.2 Q.origin_mem) hx hi (by abel)
+  exact hf.add_eq_add hxi (mem_pointFinset.2 Q.origin_mem) hx hi (by abel)
 
-omit [DecidableEq G] in
 /-- On the points of a GAP `Q`, a Freiman `2`-homomorphism `f` is affine: it sends
 `Q.origin + ∑ i, w i • Q.step i` to
 `f Q.origin + ∑ i, w i • (f (Q.origin + Q.step i) - f Q.origin)`. -/
-lemma apply_origin_add_linearCombination (Q : GAP H) {B : Set G} {f : H → G}
-    (hf : IsAddFreimanHom 2 (Q.toFinset : Set H) B f) {w : Fin Q.dim → ℕ} (hw : w ≤ Q.bound) :
+lemma apply_origin_add_linearCombination (Q : GAP ι H) {B : Set G} {f : H → G}
+    (hf : IsAddFreimanHom 2 (Q.pointFinset : Set H) B f) {w : ι → ℕ} (hw : w ≤ Q.bound) :
     f (Q.origin + Fintype.linearCombination ℕ Q.step w) =
       f Q.origin +
         Fintype.linearCombination ℕ (fun i ↦ f (Q.origin + Q.step i) - f Q.origin) w := by
+  classical
   induction w using WellFoundedLT.induction with
   | _ w ih =>
   obtain rfl | ⟨i, hi : w i ≠ 0⟩ := (eq_or_ne w 0).imp_right Function.ne_iff.1
@@ -112,36 +108,33 @@ lemma apply_origin_add_linearCombination (Q : GAP H) {B : Set G} {f : H → G}
     simpa using Q.origin_add_linearCombination_mem fun j ↦ (Nat.le_add_left _ _).trans (hw j)),
     ih u (Pi.lt_def.2 ⟨fun j ↦ Nat.le_add_right _ _, i, by simp⟩) hu]
 
-omit [DecidableEq G] in
-private lemma eval_freimanImage {P : GAP H} {B : Set G} {f : H → G}
-    (hf : IsAddFreimanHom 2 (P.toFinset : Set H) B f) {w : Fin P.dim → ℕ} (hw : w ≤ P.bound) :
-    (P.freimanImage f).eval w = f (P.eval w) := by
+private lemma point_freimanImage {P : GAP ι H} {B : Set G} {f : H → G}
+    (hf : IsAddFreimanHom 2 (P.pointFinset : Set H) B f) {w : ι → ℕ} (hw : w ≤ P.bound) :
+    (P.freimanImage f).point w = f (P.point w) := by
   have h := P.apply_origin_add_linearCombination hf hw
   rw [Fintype.linearCombination_apply, Fintype.linearCombination_apply] at h
   exact h.symm
 
 /-- The image of the points of a GAP `P` under a Freiman `2`-homomorphism `f` is the set of points
 of `P.freimanImage f`. -/
-lemma toFinset_freimanImage {P : GAP H} {B : Set G} {f : H → G}
-    (hf : IsAddFreimanHom 2 (P.toFinset : Set H) B f) :
-    (P.freimanImage f).toFinset = P.toFinset.image f := by
+lemma pointFinset_freimanImage [DecidableEq G] {P : GAP ι H} {B : Set G} {f : H → G}
+    (hf : IsAddFreimanHom 2 (P.pointFinset : Set H) B f) :
+    (P.freimanImage f).pointFinset = P.pointFinset.image f := by
   ext x
-  simp only [ConvexProgression.mem_toFinset, mem_toConvexProgression, mem_image,
-    mem_iff_exists_eval]
+  simp only [mem_pointFinset, mem_image, mem_iff_exists_point]
   constructor
   · rintro ⟨w, hw, rfl⟩
-    exact ⟨_, ⟨w, hw, rfl⟩, (eval_freimanImage hf hw).symm⟩
+    exact ⟨_, ⟨w, hw, rfl⟩, (point_freimanImage hf hw).symm⟩
   · rintro ⟨_, ⟨w, hw, rfl⟩, rfl⟩
-    exact ⟨w, hw, eval_freimanImage hf hw⟩
+    exact ⟨w, hw, point_freimanImage hf hw⟩
 
-omit [DecidableEq G] in
 /-- A Freiman `2`-isomorphism defined on the points of a proper GAP `P` maps it onto the proper
 GAP `P.freimanImage f`, which has `P.size` elements. -/
-lemma proper_freimanImage {P : GAP H} (hP : P.Proper 1) {B : Set G} {f : H → G}
-    (hf : IsAddFreimanIso 2 (P.toFinset : Set H) B f) : (P.freimanImage f).Proper 1 := by
+lemma isProper_freimanImage {P : GAP ι H} (hP : P.IsProper 1) {B : Set G} {f : H → G}
+    (hf : IsAddFreimanIso 2 (P.pointFinset : Set H) B f) : (P.freimanImage f).IsProper 1 := by
   classical
-  rw [proper_one_iff_card_eq_size, toFinset_freimanImage hf.isAddFreimanHom,
-    card_image_of_injOn hf.bijOn.injOn, P.card_eq_size hP]
+  rw [isProper_one_iff_card_eq_size, pointFinset_freimanImage hf.isAddFreimanHom,
+    card_image_of_injOn hf.bijOn.injOn, isProper_one_iff_card_eq_size.1 hP]
   rfl
 
 end GAP
@@ -228,16 +221,16 @@ private lemma isAddFreimanIso_signedTransport {A : Finset G} {B : Finset H} {ψ 
   exact add_right_cancel ((h x hx y hy y hy y hy).1 (by rw [hxy]))
 
 /-- A Freiman `8`-isomorphism from `A` onto `B` transports a proper progression contained in
-`B + B - (B + B)` to a proper progression of at most the same dimension and of the same
-cardinality contained in `A + A - (A + A)`. -/
-lemma exists_proper_gap_subset_add_sub_add_of_isAddFreimanIso {A : Finset G} {B : Finset H}
-    {φ : G → H} (hφ : IsAddFreimanIso 8 (A : Set G) (B : Set H) φ) {Q : GAP H} (hQ : Q.Proper 1)
-    (hQB : Q.toFinset ⊆ (B + B) - (B + B)) :
-    ∃ R : GAP G, R.Proper 1 ∧ R.dim ≤ Q.dim ∧ #R.toFinset = #Q.toFinset ∧
-      R.toFinset ⊆ (A + A) - (A + A) := by
+`B + B - (B + B)` to a proper progression of the same dimension and of the same cardinality
+contained in `A + A - (A + A)`. -/
+lemma exists_proper_gap_subset_add_sub_add_of_isAddFreimanIso {ι : Type*} [Fintype ι] {A : Finset G}
+    {B : Finset H} {φ : G → H} (hφ : IsAddFreimanIso 8 (A : Set G) (B : Set H) φ) {Q : GAP ι H}
+    (hQ : Q.IsProper 1) (hQB : Q.pointFinset ⊆ (B + B) - (B + B)) :
+    ∃ R : GAP ι G, R.IsProper 1 ∧ #R.pointFinset = #Q.pointFinset ∧
+      R.pointFinset ⊆ (A + A) - (A + A) := by
   have hf := isAddFreimanIso_signedTransport hφ.invFunOn (coe_subset.2 hQB)
-  refine ⟨Q.freimanImage _, GAP.proper_freimanImage hQ hf, le_rfl, ?_, ?_⟩ <;>
-    rw [GAP.toFinset_freimanImage hf.isAddFreimanHom]
+  refine ⟨Q.freimanImage _, GAP.isProper_freimanImage hQ hf, ?_, ?_⟩ <;>
+    rw [GAP.pointFinset_freimanImage hf.isAddFreimanHom]
   · exact card_image_of_injOn hf.bijOn.injOn
   · rw [image_subset_iff]
     intro z hz

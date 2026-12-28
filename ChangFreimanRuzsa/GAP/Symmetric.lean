@@ -5,15 +5,16 @@ Authors: Gabriel Dahia
 -/
 module
 
-public import ChangFreimanRuzsa.GAP.Basic
+public import AddCombi.GAP.Basic
 
 /-!
 # Symmetric progressions
 
-Let `x : Fin d → G` be steps in an abelian group and let `L : Fin d → ℕ`. The symmetric
-progression `GAP.symmetric x L` consists of the combinations `∑ i, n i • x i` with `|n i| ≤ L i`.
-Its size is `∏ i, (2 * L i + 1)`, and it is `t`-proper as soon as the steps admit no nonzero
-relation with `|n i| ≤ 2 * (t * L i)`.
+Let `x : ι → G` be steps in an abelian group, indexed by a finite type, and let `L : ι → ℕ`. The
+symmetric progression `GAP.symmetric x L` consists of the combinations `∑ i, n i • x i` with
+`|n i| ≤ L i`. It is the progression of differences of the progression with origin `0`, steps `x`
+and bounds `L`. Its size is `∏ i, (2 * L i + 1)`, and it is `t`-proper as soon as the steps admit no
+nonzero relation with `|n i| ≤ 2 * (t * L i)`.
 
 ## Main definitions
 
@@ -23,63 +24,55 @@ relation with `|n i| ≤ 2 * (t * L i)`.
 
 * `GAP.mem_symmetric`: the elements of the progression are the combinations of its steps with
   coefficients `|n i| ≤ L i`.
-* `GAP.proper_symmetric`: a condition for `t`-properness.
+* `GAP.isProper_symmetric`: a condition for `t`-properness.
 -/
 
 public section
 
-noncomputable section
-
 namespace GAP
+
+variable {ι G : Type*} [Fintype ι] [AddCommGroup G] {x : ι → G} {L : ι → ℕ}
 
 /-- The progression with steps `x` whose `i`-th coefficient `n i` ranges over `|n i| ≤ L i`. -/
 @[expose]
-def symmetric {G : Type*} [AddCommGroup G] {d : ℕ} (x : Fin d → G) (L : Fin d → ℕ) : GAP G :=
-  { dim := d, origin := stepsHom x fun i ↦ -(L i : ℤ), step := x, bound := fun i ↦ 2 * L i }
-
-variable {G : Type*} [AddCommGroup G] {d : ℕ} {x : Fin d → G} {L : Fin d → ℕ}
-
-@[simp] lemma dim_symmetric : (symmetric x L).dim = d := rfl
+def symmetric (x : ι → G) (L : ι → ℕ) : GAP ι G := subSelf ⟨0, x, L⟩
 
 lemma size_symmetric : (symmetric x L).size = ∏ i, (2 * L i + 1) := rfl
 
 /-- The point of the symmetric progression with coefficients `w` is the combination of its steps
 with coefficients `w i - L i`. -/
-private lemma eval_symmetric (w : Fin (symmetric x L).dim → ℕ) :
-    (symmetric x L).eval w = stepsHom x fun i ↦ (w i : ℤ) - L i := by
-  dsimp only [symmetric, eval]
-  rw [stepsHom_apply, stepsHom_apply, ← Finset.sum_add_distrib]
-  congr with i
-  rw [sub_zsmul, natCast_zsmul, neg_zsmul]
-  abel
+private lemma point_symmetric (w : ι → ℕ) :
+    (symmetric x L).point w = ∑ i, ((w i : ℤ) - L i) • x i := by
+  simp [symmetric, point, sub_smul, neg_add_eq_sub]
 
 /-- The elements of the symmetric progression are the combinations of its steps with coefficients
 `n i` satisfying `|n i| ≤ L i`. -/
 lemma mem_symmetric {y : G} :
-    y ∈ symmetric x L ↔ ∃ n : Fin d → ℤ, (∀ i, |n i| ≤ L i) ∧ stepsHom x n = y := by
-  rw [mem_iff_exists_eval]
+    y ∈ symmetric x L ↔ ∃ n : ι → ℤ, (∀ i, |n i| ≤ L i) ∧ ∑ i, n i • x i = y := by
+  rw [mem_iff_exists_point]
   constructor
   · rintro ⟨w, hw : ∀ i, w i ≤ 2 * L i, rfl⟩
-    exact ⟨fun i ↦ (w i : ℤ) - L i, fun i ↦ by grind [abs_le, hw i], (eval_symmetric w).symm⟩
+    exact ⟨fun i ↦ (w i : ℤ) - L i, fun i ↦ by grind [abs_le, hw i], (point_symmetric w).symm⟩
   · rintro ⟨n, hn, rfl⟩
     refine ⟨fun i ↦ (n i + L i).toNat, fun i ↦ (by grind [abs_le, hn i] : _ ≤ 2 * L i), ?_⟩
-    rw [eval_symmetric]
+    rw [point_symmetric]
     congr with i
-    grind [abs_le, hn i]
+    rw [Int.toNat_of_nonneg (by grind [abs_le, hn i]), add_sub_cancel_right]
 
 /-- The symmetric progression is `t`-proper as soon as its steps admit no nonzero relation with
 coefficients `|n i| ≤ 2 * (t * L i)`. -/
-lemma proper_symmetric {t : ℕ}
-    (h : ∀ n : Fin d → ℤ, (∀ i, |n i| ≤ 2 * (t * L i)) → stepsHom x n = 0 → ∀ i, n i = 0) :
-    (symmetric x L).Proper t := by
-  rw [proper_natCast_iff_relations]
+lemma isProper_symmetric {t : ℕ}
+    (h : ∀ n : ι → ℤ, (∀ i, |n i| ≤ 2 * (t * L i)) → ∑ i, n i • x i = 0 → ∀ i, n i = 0) :
+    (symmetric x L).IsProper t := by
+  rw [isProper_natCast_iff_relations]
   intro v hv hvL
-  funext i
-  refine h v (fun j ↦ ?_) (AddMonoidHom.mem_ker.1 hv) i
+  rw [relations, AddMonoidHom.mem_ker, stepsHom_apply] at hv
+  ext i
+  refine h v ?_ hv i
+  intro j
   have hj := hvL j
-  push_cast [symmetric] at hj
+  simp only [symmetric, subSelf_bound, Pi.smul_apply, smul_eq_mul] at hj
+  push_cast at hj
   linarith
 
 end GAP
-
-end

@@ -5,7 +5,8 @@ Authors: Gabriel Dahia
 -/
 module
 
-public import ChangFreimanRuzsa.GAP.Basic
+public import AddCombi.GAP.Basic
+import ChangFreimanRuzsa.GAP.Basic
 
 /-!
 # Progressions of subset sums
@@ -18,11 +19,15 @@ translates in a progression.
 
 * `listSubsetSum l`: the subset sums of a list `l`, that is, the sum of the sets `{0, a}` for the
   entries `a` of `l`.
+* `GAP.ofList l`: the progression of the subset sums of `l`, with one step of length `2` for each
+  entry of `l`.
 * `GAP.consList l P`: the progression `P` with one step of length `2` added for each entry of `l`.
+  Its steps are indexed by `Fin l.length ⊕ ι`.
 
 ## Main statements
 
-* `GAP.toFinset_consList`: the points of `GAP.consList l P` are `listSubsetSum l + P`.
+* `GAP.pointFinset_ofList`: the points of `GAP.ofList l` are `listSubsetSum l`.
+* `GAP.pointFinset_consList`: the points of `GAP.consList l P` are `listSubsetSum l + P`.
 * `GAP.size_consList`: the progression `GAP.consList l P` has `2 ^ l.length` times as many
   coefficient vectors as `P`.
 -/
@@ -108,33 +113,46 @@ namespace GAP
 
 /-! ## Progressions of subset sums -/
 
-variable {G : Type*} [AddCommGroup G]
+variable {ι G : Type*} [Fintype ι] [AddCommGroup G]
+
+/-- The progression of the subset sums of the list `l`, with one step of length `2` for each
+entry. -/
+def ofList (l : List G) : GAP (Fin l.length) G where
+  origin := 0
+  step := l.get
+  bound := 1
+
+private lemma ofList_cons (a : G) (l : List G) :
+    ofList (a :: l) = (cons a (ofList l)).reindex (finSuccEquiv l.length).symm := by
+  simp only [ofList, reindex, cons, mk.injEq, true_and]
+  constructor <;> ext i <;> cases i using Fin.cases <;> simp
+
+/-- The points of `GAP.ofList l` are the subset sums of `l`. -/
+@[simp]
+lemma pointFinset_ofList [DecidableEq G] (l : List G) :
+    (ofList l).pointFinset = listSubsetSum l := by
+  induction l with
+  | nil =>
+    ext
+    simp [mem_iff_exists_point, point, ofList, eq_comm]
+  | cons a l ih => rw [ofList_cons, pointFinset_reindex, pointFinset_cons, ih, listSubsetSum_cons]
+
+@[simp]
+lemma size_ofList (l : List G) : (ofList l).size = 2 ^ l.length := by
+  simp [size, ofList]
 
 /-- The progression `P` with one step of length `2` added for each entry of the list `l`. Its
 points are `listSubsetSum l + P`. -/
-def consList (l : List G) (P : GAP G) : GAP G := l.foldr cons P
-
-@[simp] lemma consList_nil (P : GAP G) : consList [] P = P := rfl
-
-@[simp] lemma consList_cons (a : G) (l : List G) (P : GAP G) :
-    consList (a :: l) P = cons a (consList l P) := rfl
-
-lemma dim_consList (l : List G) (P : GAP G) : (consList l P).dim = P.dim + l.length := by
-  induction l with
-  | nil => rfl
-  | cons a l ih => rw [consList_cons, dim_cons, ih, List.length_cons, add_assoc]
+def consList (l : List G) (P : GAP ι G) : GAP (Fin l.length ⊕ ι) G := concat (ofList l) P
 
 /-- The points of `GAP.consList l P` are `listSubsetSum l + P`. -/
 @[simp]
-lemma toFinset_consList [DecidableEq G] (l : List G) (P : GAP G) :
-    (consList l P).toFinset = listSubsetSum l + P.toFinset := by
-  induction l with
-  | nil => simp
-  | cons a l ih => rw [consList_cons, toFinset_cons, ih, listSubsetSum_cons, add_assoc]
+lemma pointFinset_consList [DecidableEq G] (l : List G) (P : GAP ι G) :
+    (consList l P).pointFinset = listSubsetSum l + P.pointFinset := by
+  rw [consList, pointFinset_concat, pointFinset_ofList]
 
-lemma size_consList (l : List G) (P : GAP G) : (consList l P).size = 2 ^ l.length * P.size := by
-  induction l with
-  | nil => simp
-  | cons a l ih => rw [consList_cons, size_cons, ih, List.length_cons, pow_succ', mul_assoc]
+lemma size_consList (l : List G) (P : GAP ι G) :
+    (consList l P).size = 2 ^ l.length * P.size := by
+  rw [consList, size_concat, size_ofList]
 
 end GAP

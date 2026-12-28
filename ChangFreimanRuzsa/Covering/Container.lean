@@ -8,6 +8,7 @@ module
 public import ChangFreimanRuzsa.BogolyubovRuzsa.ZMod
 public import ChangFreimanRuzsa.GAP.Constructions
 import ChangFreimanRuzsa.Covering.Packing
+import ChangFreimanRuzsa.GAP.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Combinatorics.Additive.PluenneckeRuzsa
 import Mathlib.Combinatorics.Additive.RuzsaCovering
@@ -23,7 +24,7 @@ of `κ` and of the dimension of `Q₁`. The numbering continues that of the Bogo
 
 5. (`exists_length_le_iterationBound_subset_add_sub`) The packing argument adds to `Q₁` sets
    `S ⊆ X₁` of `⌈3 * κ⌉₊` elements, collected in a list `l`, until `X₁ ⊆ F + (Q' - Q')` with
-   `#F ≤ ⌈3 * κ⌉₊`, where `Q' = Q₁.toFinset + l.sum`.
+   `#F ≤ ⌈3 * κ⌉₊`, where `Q' = Q₁.pointFinset + l.sum`.
 6. (`exists_card_le_subset_sub_sub_add`) Let `T = Q' + U`, where `U = listSubsetSum F.toList` is
    the set of subset sums of `F`. It contains `0` and `F`, so `X₁ ⊆ T - T`
    (`add_sub_subset_add_sub_add`), and Ruzsa's covering lemma gives `X ⊆ T - T - (T - T) + W`
@@ -65,8 +66,8 @@ them is optimal.
 -/
 
 /-- The number `m = ⌈3 * κ⌉₊` of disjoint translates added at each step of the packing argument.
-Since `3 * κ ≤ m`, after `k` steps the size `#Q₁.toFinset * m ^ k` of the current set stays below
-the Plünnecke–Ruzsa bound `κ ^ (k + 4) * #X` only if `3 ^ k * #Q₁.toFinset ≤ κ ^ 4 * #X`. -/
+Since `3 * κ ≤ m`, after `k` steps the size `#Q₁.pointFinset * m ^ k` of the current set stays below
+the Plünnecke–Ruzsa bound `κ ^ (k + 4) * #X` only if `3 ^ k * #Q₁.pointFinset ≤ κ ^ 4 * #X`. -/
 def translateCount (κ : ℝ) : ℕ := ⌈3 * κ⌉₊
 
 /-- The bound `3 + 4 * κ + 3 * d * log (8 * d)` on the number of steps of the packing argument,
@@ -125,7 +126,7 @@ lemma mul_bohrGAPDim_le_of_exp_lt {κ x : ℝ} (hκ : 2 ≤ κ)
 
 section Packing
 
-variable {G : Type*} [DecidableEq G] [AddCommGroup G]
+variable {ι G : Type*} [Fintype ι] [DecidableEq G] [AddCommGroup G]
 
 /-- If `Q ⊆ X + X - (X + X)` and every set of the list `l` is contained in `X`, then
 `Q + l.sum ⊆ (l.length + 2) • X - 2 • X`. -/
@@ -227,35 +228,31 @@ lemma exists_card_le_subset_sub_sub_add {X X₁ T : Finset G} {κ : ℝ}
     (add_comm _ _))⟩
 
 /-- The progression of the packing argument. Starting from `Q`, it adds one step of length `2` for
-each entry of `l`, applies `GAP.difference` twice and adds one step of length `2` for each element
+each entry of `l`, applies `GAP.subSelf` twice and adds one step of length `2` for each element
 of `W`. If `S ⊆ listSubsetSum l + Q`, then it contains `S - S - (S - S) + W`. -/
-def _root_.GAP.packingContainer (Q : GAP G) (l : List G) (W : Finset G) : GAP G :=
-  GAP.consList W.toList (GAP.consList l Q).difference.difference
+def _root_.GAP.packingContainer (Q : GAP ι G) (l : List G) (W : Finset G) :
+    GAP (Fin W.toList.length ⊕ (Fin l.length ⊕ ι)) G :=
+  GAP.consList W.toList (GAP.consList l Q).subSelf.subSelf
 
-lemma _root_.GAP.sub_sub_add_subset_packingContainer {Q : GAP G} {l : List G} {S : Finset G}
-    (hS : S ⊆ listSubsetSum l + Q.toFinset) (W : Finset G) :
-    S - S - (S - S) + W ⊆ (Q.packingContainer l W).toFinset := by
-  rw [GAP.packingContainer, GAP.toFinset_consList, GAP.toFinset_difference,
-    GAP.toFinset_difference, GAP.toFinset_consList, add_comm]
+lemma _root_.GAP.sub_sub_add_subset_packingContainer {Q : GAP ι G} {l : List G} {S : Finset G}
+    (hS : S ⊆ listSubsetSum l + Q.pointFinset) (W : Finset G) :
+    S - S - (S - S) + W ⊆ (Q.packingContainer l W).pointFinset := by
+  rw [GAP.packingContainer, GAP.pointFinset_consList, GAP.pointFinset_subSelf,
+    GAP.pointFinset_subSelf, GAP.pointFinset_consList, add_comm]
   gcongr
   exact subset_listSubsetSum_toList W
 
 omit [DecidableEq G] in
-lemma _root_.GAP.dim_packingContainer (Q : GAP G) (l : List G) (W : Finset G) :
-    (Q.packingContainer l W).dim = Q.dim + l.length + #W := by
-  rw [GAP.packingContainer, GAP.dim_consList, GAP.dim_difference, GAP.dim_difference,
-    GAP.dim_consList, length_toList]
-
-omit [DecidableEq G] in
-lemma _root_.GAP.size_packingContainer_le (Q : GAP G) (l : List G) (W : Finset G) :
+lemma _root_.GAP.size_packingContainer_le (Q : GAP ι G) (l : List G) (W : Finset G) :
     (Q.packingContainer l W).size ≤
-      2 ^ (#W + 2 * (Q.dim + l.length) + l.length) * Q.size := by
-  rw [(by ring : 2 ^ (#W + 2 * (Q.dim + l.length) + l.length) * Q.size =
-    2 ^ #W * (2 ^ (Q.dim + l.length) * (2 ^ (Q.dim + l.length) * (2 ^ l.length * Q.size)))),
+      2 ^ (#W + 2 * (Fintype.card ι + l.length) + l.length) * Q.size := by
+  have hcard : Fintype.card (Fin l.length ⊕ ι) = l.length + Fintype.card ι := by simp
+  rw [(by ring : 2 ^ (#W + 2 * (Fintype.card ι + l.length) + l.length) * Q.size =
+    2 ^ #W * (2 ^ (l.length + Fintype.card ι) * (2 ^ (l.length + Fintype.card ι) *
+      (2 ^ l.length * Q.size)))),
     GAP.packingContainer, GAP.size_consList, length_toList]
   gcongr
-  grw [GAP.size_difference_le, GAP.dim_difference, GAP.size_difference_le, GAP.dim_consList,
-    GAP.size_consList]
+  grw [GAP.size_subSelf_le, GAP.size_subSelf_le, hcard, GAP.size_consList]
 
 /-- The size bound of the progression containing `X`. If `a ≤ 8 * κ`, `b ≤ bohrGAPDim κ`,
 `n ≤ translateCount κ * (iterationBound κ + 1)` and `0 ≤ y ≤ κ ^ 4 * x`, then
@@ -285,16 +282,17 @@ bounds of `exists_proper_gap_zmod_subset_add_sub_add_card_le`, the set `X` lies 
 of dimension at most `E` and of size at most `exp E * #X`, where `E` is `containerExponent κ`. The
 group may be infinite. -/
 lemma exists_gap_subset_dim_le_size_le_of_subset_add_sub_add
-    {κ : ℝ} {X X₁ : Finset G} {Q₁ : GAP G} (hXne : X.Nonempty) (hκ : 2 ≤ κ)
+    {κ : ℝ} {X X₁ : Finset G} {r : ℕ} {Q₁ : GAP (Fin r) G}
+    (hXne : X.Nonempty) (hκ : 2 ≤ κ)
     (hXX : (X + X).card ≤ κ * X.card) (hX₁X : X₁ ⊆ X) (hX₁card : X.card ≤ 8 * X₁.card)
-    (hQ₁proper : Q₁.Proper 1) (hQ₁dimle : (Q₁.dim : ℝ) ≤ bohrGAPDim κ)
-    (hQ₁subX : Q₁.toFinset ⊆ (X + X) - (X + X))
-    (hQlow : X.card ≤ 8 * bohrLoss (bohrGAPDim κ) * Q₁.toFinset.card) :
-    ∃ P : GAP G,
-      X ⊆ P.toFinset ∧ P.dim ≤ containerExponent κ ∧
+    (hQ₁proper : Q₁.IsProper 1) (hr : r ≤ bohrGAPDim κ)
+    (hQ₁subX : Q₁.pointFinset ⊆ (X + X) - (X + X))
+    (hQlow : X.card ≤ 8 * bohrLoss (bohrGAPDim κ) * Q₁.pointFinset.card) :
+    ∃ (d : ℕ) (P : GAP (Fin d) G),
+      X ⊆ P.pointFinset ∧ d ≤ containerExponent κ ∧
         P.size ≤ Real.exp (containerExponent κ) * X.card := by
   obtain ⟨l, F, hl, hlen, hQ₁X, hF, hcover⟩ := exists_length_le_iterationBound_subset_add_sub
-    hXne (by linarith) hXX hX₁X Q₁.nonempty hQ₁subX hQlow
+    hXne (by linarith) hXX hX₁X Q₁.nonempty_pointFinset hQ₁subX hQlow
   obtain ⟨W, hW, hXW⟩ := exists_card_le_subset_sub_sub_add (by linarith) hXX
     (card_pos.1 (by grind [hXne.card_pos])) hX₁X hX₁card (hcover.trans
       (add_sub_subset_add_sub_add (subset_listSubsetSum_toList F)
@@ -306,17 +304,21 @@ lemma exists_gap_subset_dim_le_size_le_of_subset_add_sub_add
     push_cast
     linarith [mul_le_mul_of_nonneg_left hlen (Nat.cast_nonneg (α := ℝ) (translateCount κ)),
       (by exact_mod_cast hF : (#F : ℝ) ≤ translateCount κ)]
-  refine ⟨Q₁.packingContainer (l.flatMap Finset.toList ++ F.toList) W,
-    hXW.trans (GAP.sub_sub_add_subset_packingContainer ?_ W), ?_, ?_⟩
-  · rw [listSubsetSum_append, add_comm _ Q₁.toFinset, ← add_assoc]
+  refine ⟨_, (Q₁.packingContainer (l.flatMap Finset.toList ++ F.toList) W).reindex
+    (Fintype.equivFin _), ?_, ?_, ?_⟩
+  · rw [GAP.pointFinset_reindex]
+    refine hXW.trans (GAP.sub_sub_add_subset_packingContainer ?_ W)
+    rw [listSubsetSum_append, add_comm _ Q₁.pointFinset, ← add_assoc]
     exact add_subset_add_right (add_subset_add_left (sum_subset_listSubsetSum_flatMap_toList l))
-  · rw [GAP.dim_packingContainer]
+  · simp only [Fintype.card_sum, Fintype.card_fin, length_toList]
     push_cast
-    linarith [mul_add_bohrGAPDim_add_le_containerExponent hκ]
-  · refine (Nat.cast_le.2 (Q₁.size_packingContainer_le _ W)).trans ?_
-    rw [← GAP.card_eq_size hQ₁proper]
+    linarith [mul_add_bohrGAPDim_add_le_containerExponent hκ, Nat.cast_le (α := ℝ).2 hr]
+  · rw [GAP.size_reindex]
+    refine (Nat.cast_le.2 (Q₁.size_packingContainer_le _ W)).trans ?_
+    rw [← GAP.isProper_one_iff_card_eq_size.1 hQ₁proper, Fintype.card_fin]
     push_cast
-    exact two_pow_mul_le_exp_containerExponent_mul hκ hW hQ₁dimle hlength (by positivity) hQ₁X
+    exact two_pow_mul_le_exp_containerExponent_mul hκ hW (Nat.cast_le.2 hr) hlength
+      (by positivity) hQ₁X
 
 end Packing
 
@@ -332,14 +334,14 @@ lemma exists_gap_zmod_subset_dim_le_size_le {q : ℕ} {κ : ℝ} (X : Finset (ZM
     (hq : Nat.Prime q) (hκ : 2 ≤ κ)
     (hXX : (X + X).card ≤ κ * X.card)
     (hXlower : 256 * (bohrGAPDim κ : ℝ) ≤ X.card) :
-    ∃ P : GAP (ZMod q),
-      X ⊆ P.toFinset ∧ P.dim ≤ containerExponent κ ∧
+    ∃ (d : ℕ) (P : GAP (Fin d) (ZMod q)),
+      X ⊆ P.pointFinset ∧ d ≤ containerExponent κ ∧
         P.size ≤ Real.exp (containerExponent κ) * X.card := by
-  obtain ⟨X₁, Q₁, hX₁X, hX₁card, hQ₁proper, hQ₁dimle, hQ₁subX, hQlow⟩ :=
+  obtain ⟨X₁, r, Q₁, hX₁X, hX₁card, hQ₁proper, hr, hQ₁subX, hQlow⟩ :=
     exists_proper_gap_zmod_subset_add_sub_add_card_le X hq hκ hXX hXlower
   exact exists_gap_subset_dim_le_size_le_of_subset_add_sub_add
     (nonempty_of_mul_bohrGAPDim_le hXlower) hκ hXX hX₁X hX₁card
-    hQ₁proper hQ₁dimle hQ₁subX hQlow
+    hQ₁proper hr hQ₁subX hQlow
 
 end
 
