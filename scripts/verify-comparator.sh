@@ -6,7 +6,9 @@ set -euo pipefail
 # through Lean's kernel and the toolchain's bundled independent kernels
 # (NanoDa and con-ron). Nothing is built from a pin; everything that judges
 # comes from `lean-toolchain`, which Palomar requires to be v4.35.0-rc2 or
-# later.
+# later. Lean v4.38.0 stops bundling NanoDa until it supports the new kernel
+# (https://github.com/leanprover/lean4/pull/16903), so NanoDa runs only if the
+# toolchain has it.
 repository_root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$repository_root"
 
@@ -19,13 +21,16 @@ done
 
 toolchain=$(tr -d '[:space:]' < lean-toolchain)
 prefix=$(lean --print-prefix)
-for tool in lake leanexport leanchecker nanoda_bin con-ron; do
+for tool in lake leanexport leanchecker con-ron; do
   if [ ! -x "$prefix/bin/$tool" ]; then
     echo "error: toolchain $toolchain does not bundle $tool" >&2
     echo "Palomar requires leanprover/lean4:v4.35.0-rc2 or later" >&2
     exit 1
   fi
 done
+if [ ! -x "$prefix/bin/nanoda_bin" ]; then
+  echo "warning: toolchain $toolchain does not bundle nanoda_bin; skipping NanoDa" >&2
+fi
 
 # Palomar ignores `enable_nanoda` and rejects `external_kernels` in a submitted
 # comparator.json: it registers the toolchain's bundled kernels itself. This
@@ -50,10 +55,11 @@ if "external_kernels" in config:
     print(f"error: {source}: external_kernels is not a submitter field; Palomar rejects it", file=sys.stderr)
     raise SystemExit(1)
 config.pop("enable_nanoda", None)
-config["external_kernels"] = {
-    "nanoda": [f"{prefix}/bin/nanoda_bin"],
-    "con-ron": [f"{prefix}/bin/con-ron"],
-}
+kernels = {"con-ron": [f"{prefix}/bin/con-ron"]}
+nanoda = pathlib.Path(prefix, "bin", "nanoda_bin")
+if nanoda.exists():
+    kernels["nanoda"] = [str(nanoda)]
+config["external_kernels"] = kernels
 pathlib.Path(destination).write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
 PY
 
